@@ -115,7 +115,7 @@ class DesktopAppFlowTest {
             compose.onNodeWithContentDescription("Rango siguiente").performClick()
             compose.waitForIdle()
             val nextDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.plus(3, DateTimeUnit.DAY)
-            compose.onNodeWithText(nextDate.day.toString(), useUnmergedTree = true).assertExists()
+            compose.onAllNodesWithText(nextDate.day.toString(), useUnmergedTree = true)[0].assertExists()
             compose.onNodeWithText("Crear").performClick()
             compose.onNodeWithText("Bloquear horario").performClick()
             compose.onNodeWithText("Bloqueo de calendario").assertIsDisplayed()

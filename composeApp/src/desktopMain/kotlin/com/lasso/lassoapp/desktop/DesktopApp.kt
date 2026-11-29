@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -67,10 +68,27 @@ fun DesktopApp() {
                                 })
                             }
                         }
-                    } else DesktopCalendarScreen(currentSession, onLogout = {
+                    } else DesktopWorkspace(currentSession, onLogout = {
                         repository.removeSession()
                         session = null
                     })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
+    var destination by remember { mutableStateOf(DesktopDestination.Calendar) }
+    val screenState = rememberSaveableStateHolder()
+    Row(Modifier.fillMaxSize()) {
+        DesktopNavigationRail(destination, onSelect = { destination = it })
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            screenState.SaveableStateProvider(destination.name) {
+                when (destination) {
+                    DesktopDestination.Calendar -> DesktopCalendarScreen(session, onLogout)
+                    DesktopDestination.PointOfSale -> DesktopPosScreen()
                 }
             }
         }
