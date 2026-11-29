@@ -143,13 +143,25 @@ compose.desktop {
             jvmArgs += "-Xdock:name=Lasso"
         }
         nativeDistributions {
+            // The release script uses an isolated output directory to avoid stale installers.
+            providers.gradleProperty("lasso.mac.releaseOutput").orNull?.let {
+                outputBaseDir.set(project.file(it))
+            }
             targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb)
             packageName = "Lasso"
             packageVersion = "1.5.8"
             // Compose also uses this icon for the Dock when launching the Gradle run task.
-            macOS { iconFile.set(project.file("desktopIcons/lasso.icns")) }
+            macOS {
+                iconFile.set(project.file("desktopIcons/lasso.icns"))
+                bundleID = "com.lasso.desktop"
+                entitlementsFile.set(project.file("desktopPackaging/entitlements.plist"))
+                runtimeEntitlementsFile.set(project.file("desktopPackaging/entitlements.plist"))
+                // Compose signs nested native code with hardened runtime and timestamps.
+                // Signing remains opt-in through compose.desktop.mac.sign; the release
+                // script supplies the identity without storing credentials in the repo.
+            }
             windows { iconFile.set(project.file("desktopIcons/lasso.ico")) }
             modules("java.sql", "jdk.unsupported", "jdk.crypto.ec")
         }

@@ -37,3 +37,23 @@ their old values or line numbers still match that commit.
 - Run `git diff --check` and review the diff for unrelated edits. A version-only
   change needs consistency checks; a full app build is only needed if executable
   logic or build behavior also changes.
+
+## Response after the bump
+
+After completing and verifying the version bump, return a brief Spanish paragraph
+summarizing the user-facing changes since the previous version bump. Use plain
+prose without bullet points or headings, like release notes ready to copy.
+
+Identify the commit for the version being replaced from Git history, then review
+the subsequent commits through the release being prepared. Use commit messages
+and relevant diffs to support the summary; exclude version-only changes and do not
+present uncommitted work as committed changes. If there are no functional changes
+in that range, say so briefly in Spanish. Mention verification failures separately
+if any remain.
+
+Example style (adapt the content to the actual commits):
+
+Se agregó la edición de bloqueos de horario con nombres personalizados, la
+visualización de citas y sus detalles en Inicio, y una nueva pantalla de
+administración para gestionar socios, licencias y empleados. También se realizaron
+ajustes visuales y de navegación en el calendario y formularios.

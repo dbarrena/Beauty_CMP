@@ -32,6 +32,10 @@ To build a macOS installer on a Mac:
 ./gradlew :composeApp:packageDmg
 ```
 
+This command produces a local installer without distribution signing by default.
+For a signed, notarized release, follow [macOS distribution setup](docs/macos-distribution.md)
+and run `bash scripts/release-macos.sh`.
+
 Find the `.dmg` in `composeApp/build/compose/binaries/main/dmg`. Open it, drag
 `Lasso.app` into Applications, and launch Lasso from Applications. The app includes
 its Java runtime, so installed users do not need Gradle or a separate JDK. Build
