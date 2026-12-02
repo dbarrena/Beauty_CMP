@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +38,7 @@ internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Uni
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var hiddenEmployees by remember { mutableStateOf(emptySet<Int>()) }
+    var hiddenEmployees by rememberSaveable { mutableStateOf(emptySet<Int>()) }
     var accountOpen by remember { mutableStateOf(false) }
     var createOpen by remember { mutableStateOf(false) }
     var loggingOut by remember { mutableStateOf(false) }
@@ -66,9 +67,7 @@ internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Uni
     val today = now.date
     val preferredEmployee = employees.singleOrNull()?.id
 
-    Row(Modifier.fillMaxSize()) {
-        DesktopNavigationRail()
-    Scaffold(modifier = Modifier.weight(1f), containerColor = LassoPageBackground, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    Scaffold(modifier = Modifier.fillMaxSize(), containerColor = LassoPageBackground, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 DesktopLassoLogo(Modifier.padding(start = 8.dp, end = 16.dp).width(110.dp).height(40.dp))
@@ -221,7 +220,6 @@ internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Uni
                 }
             }
         }
-    }
     }
     CalendarDialogs(state, viewModel, preferredEmployee)
 }

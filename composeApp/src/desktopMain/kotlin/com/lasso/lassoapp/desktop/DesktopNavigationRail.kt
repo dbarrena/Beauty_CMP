@@ -6,6 +6,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import com.lasso.lassoapp.ui.theme.LassoGray
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PlainTooltip
@@ -21,28 +22,49 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.ui.theme.LassoPrimary
+import lassoapp.composeapp.generated.resources.Res
+import lassoapp.composeapp.generated.resources.shopping_cart_icon
+import org.jetbrains.compose.resources.painterResource
+
+internal enum class DesktopDestination(val label: String) {
+    Calendar("Calendario"),
+    PointOfSale("Punto de Venta"),
+}
 
 /** Persistent application navigation, independent of the calendar's month and team sidebar. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun DesktopNavigationRail() {
+internal fun DesktopNavigationRail(
+    selected: DesktopDestination,
+    onSelect: (DesktopDestination) -> Unit,
+) {
     Column(
         Modifier.width(64.dp).fillMaxHeight().background(Color(0xFFEEF0F2)).padding(top = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TooltipBox(
-            positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-            tooltip = { PlainTooltip { Text("Calendario") } },
-            state = rememberTooltipState(),
-        ) {
-        Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-                .background(LassoPrimary.copy(alpha = .12f))
-                .selectable(selected = true, role = Role.Tab, onClick = {}),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Default.CalendarMonth, "Calendario", tint = LassoPrimary, modifier = Modifier.size(24.dp))
-        }
+        DesktopDestination.entries.forEach { destination ->
+            val active = selected == destination
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(destination.label) } },
+                state = rememberTooltipState(),
+            ) {
+                Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (active) LassoPrimary.copy(alpha = .12f) else Color.Transparent)
+                        .selectable(selected = active, role = Role.Tab, onClick = { onSelect(destination) }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val tint = if (active) LassoPrimary else LassoGray
+                    when (destination) {
+                        DesktopDestination.Calendar -> Icon(Icons.Default.CalendarMonth, destination.label,
+                            tint = tint, modifier = Modifier.size(24.dp))
+                        DesktopDestination.PointOfSale -> Icon(painterResource(Res.drawable.shopping_cart_icon), destination.label,
+                            tint = tint, modifier = Modifier.size(24.dp))
+                    }
+                }
+            }
         }
     }
 }

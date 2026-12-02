@@ -106,10 +106,14 @@ fun CheckoutSplitPaymentContent(
                     enabled = fields.balanced && !state.isLoading,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     shape = RoundedCornerShape(20.dp),
+                    // Keep desktop hover shadows out of the disabled submission transition.
+                    elevation = null,
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = LassoPrimary,
                             contentColor = Color.White,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f),
                         ),
                 ) {
                     Text(
