@@ -11,19 +11,20 @@ internal fun firstAppointmentFocus(
     employeeIds: List<Int>,
     viewMode: CalendarViewMode,
 ): CalendarAppointmentFocus? {
+    fun columnIndex(event: Event): Int = if (viewMode == CalendarViewMode.ThreeDays) {
+        dates.indexOf(event.start.date)
+    } else {
+        employeeIds.indexOf(event.employeeId)
+    }
+
     val firstAppointment = events
         .filter { event ->
             event.appointmentId != null && event.calendarBlockId == null &&
                 event.start.date in dates &&
                 (viewMode == CalendarViewMode.ThreeDays || event.employeeId in employeeIds)
         }
-        // All displayed days share the time axis. Focus the earliest time of day anywhere in it.
-        .minWithOrNull(compareBy<Event> { it.start.hour * 60 + it.start.minute }.thenBy { it.start })
+        // Scan columns from left to right, then choose the earliest appointment in that column.
+        .minWithOrNull(compareBy<Event> { columnIndex(it) }.thenBy { it.start })
         ?: return null
-    val column = if (viewMode == CalendarViewMode.ThreeDays) {
-        dates.indexOf(firstAppointment.start.date)
-    } else {
-        employeeIds.indexOf(firstAppointment.employeeId)
-    }
-    return CalendarAppointmentFocus(column, firstAppointment.start.hour * 60 + firstAppointment.start.minute)
+    return CalendarAppointmentFocus(columnIndex(firstAppointment), firstAppointment.start.hour * 60 + firstAppointment.start.minute)
 }

@@ -28,9 +28,9 @@ internal fun EmployeeAppointmentSchedule.blockEvents(startEpoch: Long, endEpoch:
             val origins = if (overnight) listOf(day.minus(1, DateTimeUnit.DAY), day) else listOf(day)
             origins.forEach { origin ->
                 if ((fromDate == null || origin >= fromDate) && (untilDate == null || origin <= untilDate)) {
-                    val start = maxOf(LocalDateTime(origin, startTime), LocalDateTime(day, LocalTime(7, 0)))
+                    val start = maxOf(LocalDateTime(origin, startTime), LocalDateTime(day, LocalTime(5, 0)))
                     val end = minOf(LocalDateTime(if (overnight) origin.plus(1, DateTimeUnit.DAY) else origin, endTime),
-                        LocalDateTime(day, LocalTime(21, 0)))
+                        LocalDateTime(day, LocalTime(23, 45)))
                     if (end > start) {
                         val event = Event(name = block.title?.trim()?.takeIf { it.isNotEmpty() } ?: "Bloqueo de calendario", color = LassoGray,
                             start = start, end = end, employeeId = id, calendarBlockId = block.id)

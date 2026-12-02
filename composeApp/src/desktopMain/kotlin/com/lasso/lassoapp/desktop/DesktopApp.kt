@@ -19,6 +19,9 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.FilterQuality
+import com.lasso.lassoapp.desktop.calendar.DesktopCalendarScreen
+import com.lasso.lassoapp.desktop.pos.DesktopPosScreen
+import com.lasso.lassoapp.desktop.subscription.DesktopSubscriptionRoute
 import lassoapp.composeapp.generated.resources.Res
 import lassoapp.composeapp.generated.resources.lasso_desktop_login
 import org.jetbrains.compose.resources.imageResource
@@ -87,8 +90,15 @@ private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
         Box(Modifier.weight(1f).fillMaxHeight()) {
             screenState.SaveableStateProvider(destination.name) {
                 when (destination) {
-                    DesktopDestination.Calendar -> DesktopCalendarScreen(session, onLogout)
+                    DesktopDestination.Calendar -> DesktopCalendarScreen(
+                        session, onLogout,
+                        onSubscription = { destination = DesktopDestination.Subscription })
                     DesktopDestination.PointOfSale -> DesktopPosScreen()
+                    DesktopDestination.Subscription -> DesktopSubscriptionRoute(
+                        session,
+                        onCalendar = { destination = DesktopDestination.Calendar },
+                        onLogout = onLogout
+                    )
                 }
             }
         }

@@ -34,7 +34,7 @@ class CalendarAppointmentFocusUiTest {
     }
 
     @Test
-    fun backwardDateGestureKeepsLastColumnAndUsesEarliestTimeAcrossRange() {
+    fun backwardDateGestureFocusesLeftmostAppointmentAfterRangeAnimationFinishes() {
         assertFocusAfterRangeTransition(backward = true)
     }
 
@@ -47,7 +47,7 @@ class CalendarAppointmentFocusUiTest {
         val vertical = ScrollState(0)
         val dates = listOf(LocalDate(2026, 11, 7), LocalDate(2026, 11, 8), LocalDate(2026, 11, 9))
         val events = dates.mapIndexed { index, date ->
-            val start = LocalDateTime(date.year, date.month, date.day, 11 + index * 2, 0)
+            val start = LocalDateTime(date.year, date.month, date.day, 11 - index * 2, 0)
             Event(appointmentId = index + 1, color = Color.White, start = start, end = start)
         }
         compose.setContent {
@@ -63,7 +63,6 @@ class CalendarAppointmentFocusUiTest {
                 hourHeightPx = 100f,
                 horizontalScrollState = activeHorizontal.value,
                 verticalScrollState = vertical,
-                keepLastColumn = backward,
             )
         }
         compose.mainClock.autoAdvance = false
@@ -79,12 +78,12 @@ class CalendarAppointmentFocusUiTest {
         compose.mainClock.advanceTimeBy(160)
         compose.runOnIdle {
             assertTrue(vertical.value > 0)
-            assertTrue(vertical.value < 375)
+            assertTrue(vertical.value < 575)
         }
         compose.mainClock.advanceTimeBy(600)
         compose.runOnIdle {
-            assertEquals(if (backward) activeHorizontal.value.maxValue else 0, activeHorizontal.value.value)
-            assertEquals(375, vertical.value)
+            assertEquals(0, activeHorizontal.value.value)
+            assertEquals(575, vertical.value)
             assertEquals(1, revision.value)
         }
     }
@@ -116,19 +115,19 @@ class CalendarAppointmentFocusUiTest {
         compose.mainClock.advanceTimeBy(160)
         compose.runOnIdle {
             assertTrue(vertical.value > 0)
-            assertTrue(vertical.value < 275)
+            assertTrue(vertical.value < 475)
         }
         compose.mainClock.advanceTimeBy(600)
         compose.runOnIdle {
             assertEquals(0, horizontal.value)
-            assertEquals(275, vertical.value)
+            assertEquals(475, vertical.value)
             target.value = CalendarAppointmentFocus(2, 12 * 60)
             revision.value = 2
         }
         compose.mainClock.advanceTimeBy(700)
         compose.runOnIdle {
             assertEquals(400, horizontal.value)
-            assertEquals(475, vertical.value)
+            assertEquals(675, vertical.value)
         }
     }
 }

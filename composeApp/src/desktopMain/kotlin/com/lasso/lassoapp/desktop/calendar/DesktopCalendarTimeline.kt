@@ -1,5 +1,7 @@
-package com.lasso.lassoapp.desktop
+package com.lasso.lassoapp.desktop.calendar
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -10,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +36,7 @@ internal fun DesktopCalendarTimeline(
     onOpenEvent: (Event) -> Unit,
     onEmptySlot: (LocalDate, Int?, Int) -> Unit,
     onMove: (Event, Int) -> Unit,
+    onFocusComplete: (Int) -> Unit = {},
 ) {
     val horizontal = rememberScrollState()
     val hourHeight = 80.dp
@@ -53,16 +55,22 @@ internal fun DesktopCalendarTimeline(
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(end = 12.dp)) {
             val count = if (threeDays) 3 else employees.size.coerceAtLeast(1)
-            val columnWidth = maxOf(if (threeDays) 260.dp else 220.dp, maxWidth / count)
+            val targetColumnWidth = maxOf(if (threeDays) 260.dp else 220.dp, maxWidth / count)
+            val columnWidth by animateDpAsState(
+                targetValue = targetColumnWidth,
+                animationSpec = tween(300),
+                label = "calendar column width",
+            )
             CalendarAppointmentAutoScroll(
                 loadRevision = state.calendarLoadRevision,
                 selectedEmployeeId = null,
-                enabled = autoFocusEnabled && !state.isLoading && drag == null,
+                enabled = autoFocusEnabled && !state.isLoading && drag == null && columnWidth == targetColumnWidth,
                 target = firstAppointmentFocus(events, dates, employees.map { it.id }, state.viewMode),
                 columnWidthPx = with(density) { columnWidth.toPx() },
                 hourHeightPx = with(density) { hourHeight.toPx() },
                 horizontalScrollState = horizontal,
                 verticalScrollState = vertical,
+                onFocusComplete = onFocusComplete,
             )
             Column(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).horizontalScroll(horizontal, enabled = drag == null)) {
@@ -97,7 +105,7 @@ internal fun DesktopCalendarTimeline(
                             CalendarEvents(hourHeight, vertical, columnEvents,
                                 onEditAppointment = { if (enabled) onOpenEvent(it) },
                                 onEmptySlotClick = { if (enabled) onEmptySlot(date, employee?.id ?: employees.singleOrNull()?.id, it) },
-                                modifier = Modifier.width(columnWidth).height(hourHeight * 14).timelineDivider(),
+                                modifier = Modifier.width(columnWidth).height(hourHeight * 18.75f).timelineDivider(),
                                 arrangeOverlaps = true, dragEnabled = enabled, dragAfterLongPress = false,
                                 scrollInternally = false, compactShortEvents = true,
                                 onDragChanged = { drag = it }, onAppointmentMoved = onMove,

@@ -18,6 +18,10 @@ import com.lasso.lassoapp.screens.calendar.CalendarScreenViewModel
 import com.lasso.lassoapp.screens.pos.PosViewModel
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.CheckoutDialogViewModelV2
 import com.lasso.lassoapp.screens.product_service.dialog.ProductServiceDialogViewModel
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpSend
+import io.ktor.client.plugins.plugin
 import org.junit.Test
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
@@ -29,6 +33,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class DesktopPosTest {
     @Test fun desktopSaleAndNavigation() = exercisePos(1440, 900)
+    @Test fun minimumDesktopWindowKeepsCartAcrossSubscription() = exercisePos(936, 648)
     @Test fun minimumDesktopWindowAndCatalogRetry() = exercisePos(936, 648, failFirstLoad = true)
 
     private fun exercisePos(width: Int, height: Int, failFirstLoad: Boolean = false) = runDesktopComposeUiTest(width = width, height = height) {
@@ -59,7 +64,12 @@ class DesktopPosTest {
                 else -> error("Unexpected call: ${method.name}")
             }
         } as LassoApi
+        val billingClient = HttpClient(OkHttp).apply {
+            // Exercise navigation even when billing is unavailable, without external requests.
+            plugin(HttpSend).intercept { error("Billing unavailable in navigation test") }
+        }
         val app = koinApplication { modules(module {
+            single<HttpClient> { billingClient }
             single { SessionRepository(dao) }
             single<LassoApi> { api }
             factory { CalendarScreenViewModel(get(), get()) }
@@ -96,6 +106,13 @@ class DesktopPosTest {
             onNodeWithText("Carrito (3)").assertIsDisplayed()
             capture("desktop-pos-$width")
             onNodeWithContentDescription("Calendario").performClick().assertIsSelected()
+            onNodeWithText("A").performClick()
+            onNodeWithText("Suscripción").performClick()
+            onNodeWithText("Elige el plan para tu negocio").assertIsDisplayed()
+            onNodeWithText("Billing unavailable in navigation test").assertIsDisplayed()
+            onAllNodesWithContentDescription("Calendario").assertCountEquals(1)
+            onAllNodesWithContentDescription("Punto de Venta").assertCountEquals(1)
+            onNodeWithContentDescription("Suscripción").assertDoesNotExist()
             onNodeWithContentDescription("Punto de Venta").performClick()
             onNodeWithText("Carrito (3)").assertIsDisplayed()
             onNodeWithText("Shampoo × 2").performClick()
@@ -130,7 +147,7 @@ class DesktopPosTest {
             onNodeWithText("Nuevo").performClick()
             onNodeWithText("Nuevo Servicio").assertIsDisplayed()
             onNodeWithText("Cancelar").performClick()
-        } finally { app.close() }
+        } finally { app.close(); billingClient.close() }
     }
 
     private fun ComposeUiTest.capture(name: String) {

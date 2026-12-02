@@ -1,4 +1,4 @@
-package com.lasso.lassoapp.desktop
+package com.lasso.lassoapp.desktop.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

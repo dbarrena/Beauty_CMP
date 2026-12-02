@@ -239,7 +239,6 @@ fun CalendarScreen(modifier: Modifier = Modifier) {
                         hourHeightPx = with(density) { hourHeight.toPx() },
                         horizontalScrollState = activeScrollState,
                         verticalScrollState = verticalScrollState,
-                        keepLastColumn = state.calendarLoadDirection == CalendarRangeDirection.Previous,
                     )
                     Card(
                         modifier = Modifier.fillMaxSize(),
@@ -410,6 +409,7 @@ private fun CalendarEmployeeColumns(
                 },
                 onEmptySlotClick = { onEmptySlotClick(employee.id, it) },
                 modifier = Modifier.fillMaxSize(),
+                arrangeOverlaps = true,
                 dragEnabled = dragEnabled,
                 onDragChanged = onDragChanged,
                 onAppointmentMoved = onAppointmentMoved,

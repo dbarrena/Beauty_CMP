@@ -14,10 +14,10 @@ internal data class CalendarAppointmentDrag(val event: Event, val startMinutes: 
 }
 
 internal fun snappedAppointmentStart(originalMinutes: Int, durationMinutes: Int, deltaPixels: Float, hourPixels: Float): Int {
-    require(hourPixels > 0 && durationMinutes in 1..840)
+    require(hourPixels > 0 && durationMinutes in 1..1125)
     val snapped = ((originalMinutes + deltaPixels * 60f / hourPixels) / 15f).roundToInt() * 15
-    val latestStart = ((21 * 60 - durationMinutes) / 15) * 15
-    return snapped.coerceIn(7 * 60, latestStart)
+    val latestStart = ((23 * 60 + 45 - durationMinutes) / 15) * 15
+    return snapped.coerceIn(5 * 60, latestStart)
 }
 
 internal fun Event.atStartMinutes(startMinutes: Int, timeZone: TimeZone = TimeZone.currentSystemDefault()): Event {
@@ -28,4 +28,4 @@ internal fun Event.atStartMinutes(startMinutes: Int, timeZone: TimeZone = TimeZo
 }
 
 internal fun Event.canDragAppointment(): Boolean =
-    appointmentId != null && employeeId != null && minutesBetween(start, end) in 1..840
+    appointmentId != null && employeeId != null && minutesBetween(start, end) in 1..1125

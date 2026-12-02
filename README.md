@@ -6,8 +6,17 @@ The desktop app uses the shared login, persisted session, calendar ViewModel, AP
 appointment forms, calendar blocks, event cards, overlap placement and drag snapping.
 Its shell lives in `composeApp/src/desktopMain`: a month/team sidebar, day and
 three-day views, pinned column headers, scrollbars, and direct mouse dragging.
-Only login and calendar are exposed in this first version. Sign in with an existing
+Login, calendar, point of sale, and subscription plans are available. Sign in with an existing
 Lasso account; the app uses the same backend as the mobile app.
+
+Open **Suscripción** from the calendar's account menu.
+Calendar, point of sale, and subscription share the workspace navigation rail;
+switching screens preserves the calendar filters and the current POS cart.
+Trial usage comes from `sales/usage`; administrators can open Stripe Checkout or
+the billing portal through the existing authenticated `billing` endpoints. Returning
+from the browser refreshes membership; **Actualizar** also refreshes it manually.
+The server must have its Stripe billing configuration enabled. No payment details
+or Stripe secrets are stored in the desktop app.
 
 Use JDK 17 (the repository's Gradle 8.13 wrapper does not support running on JDK 24):
 

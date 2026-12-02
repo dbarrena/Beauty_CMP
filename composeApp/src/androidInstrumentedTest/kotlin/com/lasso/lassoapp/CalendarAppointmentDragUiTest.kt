@@ -46,7 +46,7 @@ class CalendarAppointmentDragUiTest {
                 override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics++ }
             }) {
                 MaterialTheme {
-                    val scroll = rememberScrollState()
+                    val scroll = rememberScrollState(initial = with(LocalDensity.current) { 180.dp.roundToPx() })
                     Row(Modifier.width(320.dp).height(500.dp)) {
                         CalendarHourSidebar(90.dp, Modifier.width(60.dp).verticalScroll(scroll),
                             draggedStartMinutes = drag.value?.startMinutes)

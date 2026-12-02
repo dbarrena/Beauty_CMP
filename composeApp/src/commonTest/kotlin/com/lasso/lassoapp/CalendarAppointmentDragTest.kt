@@ -21,9 +21,9 @@ class CalendarAppointmentDragTest {
 
     @Test
     fun movementKeepsWholeAppointmentWithinVisibleHours() {
-        assertEquals(420, snappedAppointmentStart(600, 60, -2000f, 90f))
-        assertEquals(1200, snappedAppointmentStart(600, 60, 2000f, 90f))
-        assertEquals(1170, snappedAppointmentStart(600, 90, 2000f, 90f))
+        assertEquals(300, snappedAppointmentStart(600, 60, -2000f, 90f))
+        assertEquals(1365, snappedAppointmentStart(600, 60, 2000f, 90f))
+        assertEquals(1335, snappedAppointmentStart(600, 90, 2000f, 90f))
     }
 
     @Test

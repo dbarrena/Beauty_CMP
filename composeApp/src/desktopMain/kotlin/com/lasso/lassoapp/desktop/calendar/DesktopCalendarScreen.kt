@@ -1,4 +1,4 @@
-package com.lasso.lassoapp.desktop
+package com.lasso.lassoapp.desktop.calendar
 
 import androidx.compose.foundation.*
 import androidx.compose.animation.AnimatedContent
@@ -22,10 +22,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lasso.lassoapp.model.Event
+import com.lasso.lassoapp.desktop.DesktopLassoLogo
 import com.lasso.lassoapp.model.room.Session
 import com.lasso.lassoapp.screens.calendar.*
 import com.lasso.lassoapp.ui.theme.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.*
@@ -33,7 +34,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
 @Composable
-internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Unit) {
+internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Unit, onSubscription: () -> Unit = {}) {
     val viewModel = koinViewModel<CalendarScreenViewModel>()
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -44,12 +45,6 @@ internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Uni
     var loggingOut by remember { mutableStateOf(false) }
     val calendarVerticalScroll = rememberScrollState()
     var focusedRevision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state.calendarLoadRevision) {
-        if (state.calendarLoadRevision != 0) {
-            delay(600)
-            focusedRevision = state.calendarLoadRevision
-        }
-    }
     var now by remember { mutableStateOf(Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -70,7 +65,9 @@ internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Uni
     Scaffold(modifier = Modifier.fillMaxSize(), containerColor = LassoPageBackground, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                DesktopLassoLogo(Modifier.padding(start = 8.dp, end = 16.dp).width(110.dp).height(40.dp))
+                DesktopLassoLogo(
+                    Modifier.padding(start = 8.dp, end = 16.dp).width(110.dp).height(40.dp)
+                )
                 Spacer(Modifier.width(32.dp))
                 OutlinedButton(onClick = { viewModel.onDateSelected(today) }, enabled = !busy,
                     shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, LassoDivider)) { Text("Hoy", color = LassoTextPrimary) }
@@ -108,12 +105,13 @@ internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Uni
                         Text(session.employeeName, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                         Text(session.partnerName, color = LassoGray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        DropdownMenuItem(text = { Text("Suscripción") }, onClick = { accountOpen = false; onSubscription() })
                         DropdownMenuItem(text = { Text("Cerrar sesión") }, enabled = !busy, onClick = {
                             accountOpen = false
                             loggingOut = true
                             scope.launch {
                                 try { onLogout() }
-                                catch (exception: kotlinx.coroutines.CancellationException) { throw exception }
+                                catch (exception: CancellationException) { throw exception }
                                 catch (exception: Exception) { snackbar.showSnackbar(exception.message ?: "No se pudo cerrar la sesión.") }
                                 finally { loggingOut = false }
                             }
@@ -176,19 +174,11 @@ internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Uni
                         }
                         AnimatedContent(
                             targetState = state to hiddenEmployees,
-                            contentKey = { (page, hidden) -> Triple(page.selectedDate, page.viewMode, page.employeeSchedules.map { it.id }.filterNot { it in hidden }) },
+                            contentKey = { (page, _) -> page.selectedDate to page.viewMode },
                             transitionSpec = {
-                                if (targetState.first.selectedDate == initialState.first.selectedDate &&
-                                    targetState.first.viewMode == initialState.first.viewMode) {
-                                    val adding = targetState.first.employeeSchedules.count { it.id !in targetState.second } >
-                                        initialState.first.employeeSchedules.count { it.id !in initialState.second }
-                                    slideInHorizontally(tween(300)) { if (adding) it else -it } togetherWith
-                                        slideOutHorizontally(tween(300)) { if (adding) -it else it }
-                                } else {
-                                    val forward = targetState.first.selectedDate >= initialState.first.selectedDate
-                                    slideInHorizontally(tween(350)) { if (forward) it else -it } togetherWith
-                                        slideOutHorizontally(tween(350)) { if (forward) -it else it }
-                                }
+                                val forward = targetState.first.selectedDate >= initialState.first.selectedDate
+                                slideInHorizontally(tween(350)) { if (forward) it else -it } togetherWith
+                                    slideOutHorizontally(tween(350)) { if (forward) -it else it }
                             },
                             label = "calendar range",
                         ) { (page, pageHidden) ->
@@ -205,7 +195,9 @@ internal fun DesktopCalendarScreen(session: Session, onLogout: suspend () -> Uni
                                     }
                                 }
                             } else DesktopCalendarTimeline(page, pageEmployees, pageEvents, now, !busy && page.selectedDate == state.selectedDate && pageHidden == hiddenEmployees, calendarVerticalScroll,
-                            autoFocusEnabled = page.calendarLoadRevision != focusedRevision,
+                            autoFocusEnabled = page.calendarLoadRevision != focusedRevision &&
+                                page.selectedDate == state.selectedDate && page.viewMode == state.viewMode,
+                            onFocusComplete = { focusedRevision = it },
                             onOpenEvent = { event ->
                                 if (event.calendarBlockId != null) viewModel.showCalendarBlockDialog(event.calendarBlockId)
                                 else state.employeeSchedules.firstOrNull { it.id == event.employeeId }?.let { employee ->

@@ -51,8 +51,8 @@ internal fun CalendarEvents(
     currentTimeMinutes: Int? = null,
     compactShortEvents: Boolean = false,
 ) {
-    val visibleHours = 14 // de 7 a 20 inclusive
-    val hourStart = 7
+    val visibleHours = 19 // 05:00–23:45 (the last hour is partial)
+    val hourStart = 5
     val haptic = LocalHapticFeedback.current
     var drag by remember { mutableStateOf<CalendarAppointmentDrag?>(null) }
     var dragPixels by remember { mutableFloatStateOf(0f) }
@@ -92,7 +92,7 @@ internal fun CalendarEvents(
             ) else Modifier)
             .drawBehind {
                 val lineStroke = 1.dp.toPx()
-                for (i in 0..visibleHours) {
+                for (i in 0 until visibleHours) {
                     val y = i * hourHeight.toPx()
                     // Hour line
                     drawLine(
@@ -113,7 +113,7 @@ internal fun CalendarEvents(
                         )
                     }
                 }
-                currentTimeMinutes?.takeIf { it in hourStart * 60..(hourStart + visibleHours) * 60 }?.let {
+                currentTimeMinutes?.takeIf { it in hourStart * 60..(23 * 60 + 45) }?.let {
                     val y = (it - hourStart * 60) / 60f * hourHeight.toPx()
                     drawLine(Color(0xFFEA625B), Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx())
                     drawCircle(Color(0xFFEA625B), 4.dp.toPx(), Offset(4.dp.toPx(), y))
@@ -173,7 +173,7 @@ internal fun CalendarEvents(
             }
         },
     ) { measurables, constraints ->
-        val height = hourHeight.roundToPx() * visibleHours
+        val height = (hourHeight.toPx() * 18.75f).roundToInt()
         val placeablesWithEvents = measurables.map { measurable ->
             val placement = measurable.parentData as CalendarEventPlacement
             val event = placement.event

@@ -43,8 +43,9 @@ class CalendarBlockEventsTest {
         val overnight = block.copy(startTime = epoch("2026-01-01T20:00:00Z"), endTime = epoch("2026-01-02T08:00:00Z"))
         val events = events(overnight)
         assertEquals(6, events.size)
-        assertEquals(listOf(7, 20, 7, 20, 7, 20), events.map { it.start.hour })
-        assertEquals(listOf(8, 21, 8, 21, 8, 21), events.map { it.end.hour })
+        assertEquals(listOf(5, 20, 5, 20, 5, 20), events.map { it.start.hour })
+        assertEquals(listOf(8, 23, 8, 23, 8, 23), events.map { it.end.hour })
+        assertTrue(events.filter { it.start.hour == 20 }.all { it.end.minute == 45 })
         assertTrue(events.all { it.start.date == it.end.date })
     }
 
@@ -52,6 +53,6 @@ class CalendarBlockEventsTest {
     fun fullDayRuleProducesOneBlockPerDayWithoutDuplicateSegments() {
         val events = events(block.copy(endTime = epoch("2026-01-02T10:00:00Z")))
         assertEquals(3, events.size)
-        assertTrue(events.all { it.start.hour == 7 && it.end.hour == 21 })
+        assertTrue(events.all { it.start.hour == 5 && it.end.hour == 23 && it.end.minute == 45 })
     }
 }

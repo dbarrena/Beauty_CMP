@@ -1,4 +1,4 @@
-package com.lasso.lassoapp.desktop
+package com.lasso.lassoapp.desktop.pos
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.VerticalScrollbar
@@ -24,7 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.lasso.lassoapp.desktop.DesktopLassoLogo
 import com.lasso.lassoapp.screens.pos.PosModelState
 import com.lasso.lassoapp.screens.pos.PosViewModel
 import com.lasso.lassoapp.screens.pos.SelectedPosItem
@@ -151,7 +153,7 @@ private fun DesktopPosCart(state: PosModelState, onClear: () -> Unit, onEdit: (S
                     Spacer(Modifier.height(16.dp))
                     Text("Tu carrito está vacío", style = MaterialTheme.typography.titleMedium)
                     Text("Selecciona productos o servicios\npara comenzar una venta.", color = LassoGray,
-                        style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 8.dp))
                 }
             } else {

@@ -19,16 +19,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import lassoapp.composeapp.generated.resources.Res
+import lassoapp.composeapp.generated.resources.lasso_icon_minimal
 import lassoapp.composeapp.generated.resources.shopping_cart_icon
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.imageResource
 
 internal enum class DesktopDestination(val label: String) {
     Calendar("Calendario"),
     PointOfSale("Punto de Venta"),
+    Subscription("Suscripción"),
 }
 
 /** Persistent application navigation, independent of the calendar's month and team sidebar. */
@@ -43,7 +50,7 @@ internal fun DesktopNavigationRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        DesktopDestination.entries.forEach { destination ->
+        DesktopDestination.entries.filter { it != DesktopDestination.Subscription }.forEach { destination ->
             val active = selected == destination
             TooltipBox(
                 positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
@@ -62,6 +69,12 @@ internal fun DesktopNavigationRail(
                             tint = tint, modifier = Modifier.size(24.dp))
                         DesktopDestination.PointOfSale -> Icon(painterResource(Res.drawable.shopping_cart_icon), destination.label,
                             tint = tint, modifier = Modifier.size(24.dp))
+                        DesktopDestination.Subscription -> Icon(
+                            // The existing logo has generous transparent margins; use just the double-S mark.
+                            BitmapPainter(imageResource(Res.drawable.lasso_icon_minimal),
+                                srcOffset = IntOffset(650, 850), srcSize = IntSize(1500, 1100),
+                                filterQuality = FilterQuality.Medium),
+                            destination.label, tint = tint, modifier = Modifier.size(24.dp))
                     }
                 }
             }

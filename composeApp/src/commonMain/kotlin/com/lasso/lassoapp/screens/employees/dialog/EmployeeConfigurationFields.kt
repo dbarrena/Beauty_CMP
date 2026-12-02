@@ -40,18 +40,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.ui.theme.LassoDivider
-import com.lasso.lassoapp.ui.theme.LassoGray
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoPrimaryDark
-import com.lasso.lassoapp.ui.theme.LassoPrimaryLight
 import com.lasso.lassoapp.ui.theme.LassoSecondary
-import com.lasso.lassoapp.ui.theme.LassoSecondaryDark
-import com.lasso.lassoapp.ui.theme.LassoSecondaryLight
 import com.lasso.lassoapp.ui.theme.LassoSurface
 import com.lasso.lassoapp.ui.theme.LassoSurfaceVariant
 import com.lasso.lassoapp.ui.theme.LassoTertiary
-import com.lasso.lassoapp.ui.theme.LassoTertiaryDark
-import com.lasso.lassoapp.ui.theme.LassoTertiaryLight
 import com.lasso.lassoapp.ui.theme.LassoTextMuted
 import com.lasso.lassoapp.ui.theme.LassoTextPrimary
 import com.lasso.lassoapp.ui.theme.calendarColorOrPrimary
@@ -60,17 +54,17 @@ private data class EmployeeColorOption(val name: String, val color: Color) {
     val hex: String get() = "#" + (color.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()
 }
 
+// Extend Lasso's bright, warm brand colors with distinct employee calendar accents.
 private val employeeColors = listOf(
     EmployeeColorOption("Turquesa", LassoPrimary),
-    EmployeeColorOption("Turquesa oscuro", LassoPrimaryDark),
-    EmployeeColorOption("Turquesa claro", LassoPrimaryLight),
     EmployeeColorOption("Amarillo", LassoSecondary),
-    EmployeeColorOption("Mostaza", LassoSecondaryDark),
-    EmployeeColorOption("Amarillo claro", LassoSecondaryLight),
     EmployeeColorOption("Coral", LassoTertiary),
-    EmployeeColorOption("Coral oscuro", LassoTertiaryDark),
-    EmployeeColorOption("Salmón", LassoTertiaryLight),
-    EmployeeColorOption("Gris", LassoGray)
+    EmployeeColorOption("Verde limón", Color(0xFF9ACD32)),
+    EmployeeColorOption("Naranja mandarina", Color(0xFFFF9F43)),
+    EmployeeColorOption("Morado lavanda", Color(0xFF9B72CF)),
+    EmployeeColorOption("Rosa peonía", Color(0xFFE879A4)),
+    EmployeeColorOption("Azul cielo", Color(0xFF5B9FE6)),
+    EmployeeColorOption("Café caramelo", Color(0xFFA87856)),
 )
 
 @Composable

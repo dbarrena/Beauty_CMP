@@ -31,11 +31,11 @@ fun CalendarHourSidebar(
 ) {
     Box(modifier = modifier) {
       Column {
-        for (i in 7..20) {
+        for (i in 5..23) {
             val time = LocalTime(hour = i, minute = 0)
             Box(
                 modifier = Modifier
-                    .height(hourHeight)
+                    .height(if (i == 23) hourHeight * .75f else hourHeight)
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopStart
             ) {
@@ -44,7 +44,7 @@ fun CalendarHourSidebar(
         }
       }
       if (draggedStartMinutes != null) {
-          val tagOffset = maxOf(0.dp, hourHeight * ((draggedStartMinutes - 7 * 60) / 60f) - 12.dp)
+          val tagOffset = maxOf(0.dp, hourHeight * ((draggedStartMinutes - 5 * 60) / 60f) - 12.dp)
           Box(
               Modifier.offset(y = tagOffset).fillMaxWidth().height(24.dp)
                   .background(draggedColor, RoundedCornerShape(6.dp)),

@@ -297,8 +297,8 @@ class CalendarScreenViewModel(
         val appointment = schedule.appointments.firstOrNull { it.id == event.appointmentId } ?: return
         val original = current.events.firstOrNull { it.appointmentId == appointment.id } ?: return
         val duration = ((appointment.endsAt - appointment.startsAt) / 60_000).toInt()
-        if (duration !in 1..840 || startMinutes % 15 != 0 ||
-            startMinutes < 7 * 60 || startMinutes + duration > 21 * 60) return
+        if (duration !in 1..1125 || startMinutes % 15 != 0 ||
+            startMinutes < 5 * 60 || startMinutes + duration > 23 * 60 + 45) return
         val moved = original.atStartMinutes(startMinutes, timeZone)
         val startsAt = moved.start.toInstant(timeZone).toEpochMilliseconds()
         val endsAt = startsAt + appointment.endsAt - appointment.startsAt

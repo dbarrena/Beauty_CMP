@@ -46,7 +46,8 @@ internal class AppointmentFormState(
         private set
 
     val isValid: Boolean
-        get() = selectedEmployee != null && endMinutes > startMinutes
+        get() = selectedEmployee != null && startMinutes >= 5 * 60 &&
+            endMinutes > startMinutes && endMinutes <= LAST_TIME_OF_DAY_MINUTES
 
     fun selectClient(client: Client) {
         selectedClient = client
@@ -131,7 +132,7 @@ internal fun rememberAppointmentFormState(
             initialDate = appointmentStart?.date ?: initialDate,
             initialStartMinutes = appointmentStart?.minutesOfDay ?: defaultStart,
             initialEndMinutes = appointmentEnd?.minutesOfDay
-                ?: (defaultStart + DEFAULT_APPOINTMENT_DURATION_MINUTES),
+                ?: (defaultStart + DEFAULT_APPOINTMENT_DURATION_MINUTES).coerceAtMost(LAST_TIME_OF_DAY_MINUTES),
             initialNotes = appointment?.notes.orEmpty(),
         )
     }
@@ -151,7 +152,7 @@ internal fun rememberAppointmentFormState(
 
 private const val DEFAULT_START_MINUTES = 10 * 60
 private const val DEFAULT_APPOINTMENT_DURATION_MINUTES = 60
-private const val LAST_TIME_OF_DAY_MINUTES = 23 * 60 + 30
+private const val LAST_TIME_OF_DAY_MINUTES = 23 * 60 + 45
 
 private fun LocalDate.atMinutes(minutes: Int): Long = LocalDateTime(
     year = year,
