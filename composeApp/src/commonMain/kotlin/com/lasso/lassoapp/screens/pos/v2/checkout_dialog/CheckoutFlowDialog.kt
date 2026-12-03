@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.screens.clients.ClientSelectorField
+import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.screens.pos.SelectedPosItem
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.payment_amount.CheckoutSplitPaymentContent
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.payment_method.CheckoutPaymentMethodPickerContent
@@ -28,6 +29,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun CheckoutFlowDialog(
     totalPrice: Double,
     items: List<SelectedPosItem>,
+    initialClient: Client? = null,
     onDismiss: (Boolean) -> Unit,
 ) {
     val viewModel = koinViewModel<CheckoutDialogViewModelV2>()
@@ -37,7 +39,7 @@ fun CheckoutFlowDialog(
         state.discountAmount?.coerceIn(0.0, originalTotal.coerceAtLeast(0.0)) ?: 0.0
     val payableTotalPrice = (originalTotal - appliedDiscount).coerceAtLeast(0.0)
 
-    LaunchedEffect(Unit) { viewModel.beginCheckout() }
+    LaunchedEffect(Unit) { viewModel.beginCheckout(initialClient) }
 
     LassoDialogFrame(
         onDismiss = {

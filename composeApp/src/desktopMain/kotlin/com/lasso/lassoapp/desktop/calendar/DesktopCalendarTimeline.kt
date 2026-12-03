@@ -109,7 +109,8 @@ internal fun DesktopCalendarTimeline(
                                 arrangeOverlaps = true, dragEnabled = enabled, dragAfterLongPress = false,
                                 scrollInternally = false, compactShortEvents = true,
                                 onDragChanged = { drag = it }, onAppointmentMoved = onMove,
-                                currentTimeMinutes = if (date == now.date) now.hour * 60 + now.minute else null)
+                                currentTimeMinutes = if (date == now.date) now.hour * 60 + now.minute else null,
+                                showCurrentTimeCircle = threeDays || index == 0)
                         }
                     }
                 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.model.Event
 import com.lasso.lassoapp.utils.formatFullDateSpanish
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 @Composable
 internal fun CalendarDayColumns(
@@ -38,6 +39,7 @@ internal fun CalendarDayColumns(
     dragEnabled: Boolean = false,
     onDragChanged: (CalendarAppointmentDrag?) -> Unit = {},
     onAppointmentMoved: (Event, Int) -> Unit = { _, _ -> },
+    now: LocalDateTime? = null,
 ) {
     val eventsByDate = remember(events) { events.filter { it.calendarBlockId == null }.groupBy { it.start.date } }
     val columnWidth = remember(dates, events, availableWidth) {
@@ -86,6 +88,7 @@ internal fun CalendarDayColumns(
                 dragEnabled = dragEnabled,
                 onDragChanged = onDragChanged,
                 onAppointmentMoved = onAppointmentMoved,
+                currentTimeMinutes = now?.takeIf { it.date == date }?.let { it.hour * 60 + it.minute },
             )
         }
     }

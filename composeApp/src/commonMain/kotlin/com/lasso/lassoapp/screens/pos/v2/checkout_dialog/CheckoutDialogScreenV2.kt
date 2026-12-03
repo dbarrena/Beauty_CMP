@@ -1,6 +1,7 @@
 package com.lasso.lassoapp.screens.pos.v2.checkout_dialog
 
 import androidx.compose.runtime.Composable
+import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.screens.pos.SelectedPosItem
 
 /**
@@ -10,11 +11,13 @@ import com.lasso.lassoapp.screens.pos.SelectedPosItem
 fun CheckoutDialogScreenV2(
     totalPrice: Double,
     items: List<SelectedPosItem>,
+    initialClient: Client? = null,
     onDismiss: (Boolean) -> Unit,
 ) {
     CheckoutFlowDialog(
         totalPrice = totalPrice,
         items = items,
         onDismiss = onDismiss,
+        initialClient = initialClient,
     )
 }

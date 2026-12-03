@@ -27,6 +27,7 @@ import com.lasso.lassoapp.model.CalendarAppointment
 import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.Service
+import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
 import com.lasso.lassoapp.screens.calendar.CalendarPickerDialog
 import com.lasso.lassoapp.screens.clients.ClientSelectorField
 import com.lasso.lassoapp.screens.product_catalog.dialog.search_service.SearchServiceDialog
@@ -53,6 +54,7 @@ fun AppointmentDialog(
     onEditClient: (Client) -> Unit,
     onResult: (AppointmentWriteRequest) -> Unit,
     onDelete: () -> Unit,
+    onOpenPos: ((AppointmentPosDraft) -> Unit)? = null,
 ) {
     val formState =
         rememberAppointmentFormState(
@@ -67,6 +69,11 @@ fun AppointmentDialog(
     val isBusy = isSaving || isDeleting
     var showDatePicker by remember { mutableStateOf(false) }
     var showServiceSearch by remember { mutableStateOf(false) }
+    val posServices = formState.selectedServices.mapNotNull { selected ->
+        services.firstOrNull { it.id == selected.id }
+    }
+    val canOpenPos = (formState.selectedClientId == null || formState.selectedClient != null) &&
+        posServices.size == formState.selectedServices.size
 
     LaunchedEffect(optionsError) {
         if (optionsError != null) formScrollState.animateScrollTo(formScrollState.maxValue)
@@ -93,6 +100,10 @@ fun AppointmentDialog(
                         isDeleting = isDeleting,
                         onSave = { onResult(formState.toRequest()) },
                         onDelete = onDelete,
+                        canOpenPos = canOpenPos,
+                        onOpenPos = onOpenPos?.let { openPos ->
+                            { openPos(AppointmentPosDraft(formState.selectedClient, posServices)) }
+                        },
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(

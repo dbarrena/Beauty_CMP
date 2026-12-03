@@ -41,9 +41,9 @@ class CheckoutSubmissionTest {
         try {
             val repository = FakeRepository()
             val model = CheckoutDialogViewModelV2(repository)
-            model.beginCheckout()
+            model.beginCheckout(repository.client)
             runCurrent()
-            model.selectClient(repository.client)
+            assertEquals(repository.client, model.state.value.selectedClient)
             model.navigateToSplitPayment(CheckoutPaymentMethod.Cash)
             val item =
                 SelectedPosItem(
@@ -52,6 +52,7 @@ class CheckoutSubmissionTest {
             val payments = listOf(CheckoutPayment(CheckoutPaymentMethod.Cash, 250.0))
             model.registerSale(listOf(item), payments)
             item.quantity = 9
+            assertFalse(model.prepareAppointmentCheckout())
             model.beginCheckout()
             model.registerSale(listOf(item), payments)
             runCurrent()
@@ -66,6 +67,7 @@ class CheckoutSubmissionTest {
             repository.gate.complete(Unit)
             runCurrent()
             val completed = model.state.value.completion!!
+            assertFalse(model.prepareAppointmentCheckout())
             assertEquals(1, completed.items.single().quantity)
             assertIs<CheckoutStep.Success>(model.state.value.step)
             model.acknowledgeCompletion(completed.id, dialogVisible = false)

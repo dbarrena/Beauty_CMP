@@ -1,5 +1,7 @@
 package com.lasso.lassoapp.screens.calendar
 
+import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
+
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ScrollState
@@ -55,26 +57,45 @@ import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.calendarColorOrPrimary
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.plus
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlin.time.Clock
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun CalendarScreen(modifier: Modifier = Modifier) {
+fun CalendarScreen(
+    modifier: Modifier = Modifier,
+    onOpenPos: ((AppointmentPosDraft) -> Unit)? = null
+) {
     val viewModel = koinViewModel<CalendarScreenViewModel>()
     val state by viewModel.state.collectAsState()
+    var now by remember {
+        mutableStateOf(Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()))
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+            delay(30_000)
+        }
+    }
     val isThreeDayView = state.viewMode == CalendarViewMode.ThreeDays
-    val initialShimmer = if (state.isLoading && !state.hasLoadedCalendar) rememberLoadingShimmer() else null
+    val initialShimmer =
+        if (state.isLoading && !state.hasLoadedCalendar) rememberLoadingShimmer() else null
     var selectedEmployeeId by remember { mutableStateOf<Int?>(null) }
     var outgoingRange by remember { mutableStateOf<CalendarRangeSnapshot?>(null) }
     var appointmentDrag by remember { mutableStateOf<CalendarAppointmentDrag?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val navigationEnabled = !state.isLoading && outgoingRange == null && appointmentDrag == null &&
-        !state.isSavingAppointment && !state.isDeleting
+            !state.isSavingAppointment && !state.isDeleting
     val navigateRange: (CalendarRangeDirection, Boolean) -> Unit = { direction, fromDrag ->
         if (navigationEnabled) {
-            outgoingRange = CalendarRangeSnapshot(state.selectedDate, state.events,
-                direction, state.viewMode, state.employeeSchedules, fromDrag)
+            outgoingRange = CalendarRangeSnapshot(
+                state.selectedDate, state.events,
+                direction, state.viewMode, state.employeeSchedules, fromDrag
+            )
             when (direction) {
                 CalendarRangeDirection.Previous -> viewModel.loadPreviousRange()
                 CalendarRangeDirection.Next -> viewModel.loadNextRange()
@@ -156,222 +177,279 @@ fun CalendarScreen(modifier: Modifier = Modifier) {
             }
             val hourHeight = 90.dp
             val sidebarWidth = 60.dp
-            val headerHeight = if (isThreeDayView) 72.dp else if (selectedEmployeeId == null) 58.dp else 42.dp
+            val headerHeight =
+                if (isThreeDayView) 72.dp else if (selectedEmployeeId == null) 58.dp else 42.dp
             val displayedEmployees = if (selectedEmployeeId == null) {
                 state.employeeSchedules
             } else {
                 state.employeeSchedules.filter { it.id == selectedEmployeeId }
             }
-                
+
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 8.dp, vertical = 12.dp)
             ) {
-                    val availableCalendarWidth = maxWidth - sidebarWidth - 16.dp
-                    val density = LocalDensity.current
-                    val previousRange = outgoingRange
-                    val columnWidth = employeeColumnWidth(availableCalendarWidth, displayedEmployees.size, selectedEmployeeId)
-                    val previousEmployees = previousRange?.employees.orEmpty().filter {
-                        selectedEmployeeId == null || it.id == selectedEmployeeId
-                    }
-                    val previousColumnWidth = employeeColumnWidth(availableCalendarWidth, previousEmployees.size, selectedEmployeeId)
-                    val isRangeTransition = previousRange != null && previousRange.viewMode == state.viewMode &&
-                        state.selectedDate == previousRange.startDate.plus(
-                            previousRange.direction.dayOffset(state.viewMode.dayCount), DateTimeUnit.DAY)
-                    val isBackwardTransition = isRangeTransition && previousRange.direction == CalendarRangeDirection.Previous
-                    val incomingWidth = if (isBackwardTransition) with(density) {
-                        if (isThreeDayView) calendarDayColumnWidth(
-                            List(3) { state.selectedDate.plus(it, DateTimeUnit.DAY) },
-                            state.events,
-                            availableCalendarWidth,
-                        ).roundToPx() * 3
-                        else (columnWidth * displayedEmployees.size.coerceAtLeast(1)).roundToPx()
-                    } else 0
-                    // Starting this scroll state at the old first day keeps prepended columns offscreen
-                    // until the backward animation begins, without flashing the new range's first day.
-                    val activeScrollState = if (isBackwardTransition) {
-                        remember(state.selectedDate, previousRange) { ScrollState(incomingWidth) }
-                    } else horizontalScrollState
-
-                    LaunchedEffect(state.selectedDate, state.viewMode) {
-                        if (isBackwardTransition) {
-                            snapshotFlow { activeScrollState.maxValue }
-                                .first { it != Int.MAX_VALUE && it >= incomingWidth }
-                            val viewportWidth = with(density) { availableCalendarWidth.roundToPx() }
-                            val incomingEnd = (incomingWidth - viewportWidth).coerceAtLeast(0)
-                            activeScrollState.animateScrollTo(incomingEnd, tween(durationMillis = 450))
-                            horizontalScrollState = activeScrollState
-                            outgoingRange = null
-                        } else if (isRangeTransition) {
-                            val incomingStart = with(density) {
-                                if (isThreeDayView) calendarDayColumnWidth(
-                                    previousRange.dates,
-                                    previousRange.events,
-                                    availableCalendarWidth,
-                                ).roundToPx() * 3
-                                else (previousColumnWidth * previousEmployees.size.coerceAtLeast(1)).roundToPx()
-                            }
-                            // Wait for both ranges to be measured before scrolling into the incoming range.
-                            snapshotFlow { horizontalScrollState.maxValue }.first { it >= incomingStart }
-                            horizontalScrollState.animateScrollTo(incomingStart, tween(durationMillis = 450))
-                            // Removing the outgoing columns and adjusting the offset in the same frame
-                            // leaves the incoming first day in exactly the same visible position.
-                            outgoingRange = null
-                            horizontalScrollState.scrollTo(0)
-                        } else {
-                            outgoingRange = null
-                            horizontalScrollState.scrollTo(0)
-                        }
-                    }
-                    val focusDates = List(state.viewMode.dayCount) { state.selectedDate.plus(it, DateTimeUnit.DAY) }
-                    val focusColumnWidth = if (isThreeDayView) {
-                        calendarDayColumnWidth(focusDates, state.events, availableCalendarWidth)
-                    } else columnWidth
-                    CalendarAppointmentAutoScroll(
-                        loadRevision = state.calendarLoadRevision,
-                        selectedEmployeeId = selectedEmployeeId,
-                        enabled = !state.isLoading && !isRangeTransition,
-                        target = firstAppointmentFocus(
-                            state.events, focusDates, displayedEmployees.map { it.id }, state.viewMode,
-                        ),
-                        columnWidthPx = with(density) { focusColumnWidth.toPx() },
-                        hourHeightPx = with(density) { hourHeight.toPx() },
-                        horizontalScrollState = activeScrollState,
-                        verticalScrollState = verticalScrollState,
+                val availableCalendarWidth = maxWidth - sidebarWidth - 16.dp
+                val density = LocalDensity.current
+                val previousRange = outgoingRange
+                val columnWidth = employeeColumnWidth(
+                    availableCalendarWidth,
+                    displayedEmployees.size,
+                    selectedEmployeeId
+                )
+                val previousEmployees = previousRange?.employees.orEmpty().filter {
+                    selectedEmployeeId == null || it.id == selectedEmployeeId
+                }
+                val previousColumnWidth = employeeColumnWidth(
+                    availableCalendarWidth,
+                    previousEmployees.size,
+                    selectedEmployeeId
+                )
+                val isRangeTransition =
+                    previousRange != null && previousRange.viewMode == state.viewMode &&
+                            state.selectedDate == previousRange.startDate.plus(
+                        previousRange.direction.dayOffset(state.viewMode.dayCount), DateTimeUnit.DAY
                     )
-                    Card(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 8.dp, vertical = 10.dp)
-                        ) {
-                            Column(modifier = Modifier.width(sidebarWidth)) {
-                                Spacer(modifier = Modifier.height(headerHeight))
-                                CalendarHourSidebar(
-                                    hourHeight = hourHeight,
-                                    draggedStartMinutes = appointmentDrag?.startMinutes,
-                                    draggedColor = appointmentDrag?.event?.color ?: LassoPrimary,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 8.dp)
-                                        .verticalScroll(
-                                            state = verticalScrollState,
-                                            overscrollEffect = null,
-                                        )
-                                )
-                            }
+                val isBackwardTransition =
+                    isRangeTransition && previousRange.direction == CalendarRangeDirection.Previous
+                val incomingWidth = if (isBackwardTransition) with(density) {
+                    if (isThreeDayView) calendarDayColumnWidth(
+                        List(3) { state.selectedDate.plus(it, DateTimeUnit.DAY) },
+                        state.events,
+                        availableCalendarWidth,
+                    ).roundToPx() * 3
+                    else (columnWidth * displayedEmployees.size.coerceAtLeast(1)).roundToPx()
+                } else 0
+                // Starting this scroll state at the old first day keeps prepended columns offscreen
+                // until the backward animation begins, without flashing the new range's first day.
+                val activeScrollState = if (isBackwardTransition) {
+                    remember(state.selectedDate, previousRange) { ScrollState(incomingWidth) }
+                } else horizontalScrollState
 
-                            CalendarRangeScroller(
-                                modifier = Modifier.fillMaxSize(),
-                                scrollState = activeScrollState,
-                                enabled = initialShimmer == null && appointmentDrag == null && !state.isSavingAppointment,
-                                dayCount = state.viewMode.dayCount,
-                                isLoading = state.isLoading || isRangeTransition,
-                                isLoadingNextRange = state.isLoadingNextRange && previousRange?.fromDrag == true,
-                                isLoadingPreviousRange = state.isLoadingPreviousRange && previousRange?.fromDrag == true,
-                                userScrollEnabled = initialShimmer == null && !isRangeTransition && appointmentDrag == null,
-                                onNextRange = { navigateRange(CalendarRangeDirection.Next, true) },
-                                onPreviousRange = { navigateRange(CalendarRangeDirection.Previous, true) },
-                            ) {
-                                if (initialShimmer != null) {
-                                    CalendarLoadingColumns(
-                                        brush = initialShimmer,
-                                        columnWidth = if (isThreeDayView) maxOf(240.dp, availableCalendarWidth / 2.2f)
-                                            else employeeColumnWidth(availableCalendarWidth, 2, null),
-                                        headerHeight = headerHeight,
-                                        hourHeight = hourHeight,
-                                        verticalScrollState = verticalScrollState,
+                LaunchedEffect(state.selectedDate, state.viewMode) {
+                    if (isBackwardTransition) {
+                        snapshotFlow { activeScrollState.maxValue }
+                            .first { it != Int.MAX_VALUE && it >= incomingWidth }
+                        val viewportWidth = with(density) { availableCalendarWidth.roundToPx() }
+                        val incomingEnd = (incomingWidth - viewportWidth).coerceAtLeast(0)
+                        activeScrollState.animateScrollTo(incomingEnd, tween(durationMillis = 450))
+                        horizontalScrollState = activeScrollState
+                        outgoingRange = null
+                    } else if (isRangeTransition) {
+                        val incomingStart = with(density) {
+                            if (isThreeDayView) calendarDayColumnWidth(
+                                previousRange.dates,
+                                previousRange.events,
+                                availableCalendarWidth,
+                            ).roundToPx() * 3
+                            else (previousColumnWidth * previousEmployees.size.coerceAtLeast(1)).roundToPx()
+                        }
+                        // Wait for both ranges to be measured before scrolling into the incoming range.
+                        snapshotFlow { horizontalScrollState.maxValue }.first { it >= incomingStart }
+                        horizontalScrollState.animateScrollTo(
+                            incomingStart,
+                            tween(durationMillis = 450)
+                        )
+                        // Removing the outgoing columns and adjusting the offset in the same frame
+                        // leaves the incoming first day in exactly the same visible position.
+                        outgoingRange = null
+                        horizontalScrollState.scrollTo(0)
+                    } else {
+                        outgoingRange = null
+                        horizontalScrollState.scrollTo(0)
+                    }
+                }
+                val focusDates =
+                    List(state.viewMode.dayCount) { state.selectedDate.plus(it, DateTimeUnit.DAY) }
+                val focusColumnWidth = if (isThreeDayView) {
+                    calendarDayColumnWidth(focusDates, state.events, availableCalendarWidth)
+                } else columnWidth
+                CalendarAppointmentAutoScroll(
+                    loadRevision = state.calendarLoadRevision,
+                    selectedEmployeeId = selectedEmployeeId,
+                    enabled = !state.isLoading && !isRangeTransition,
+                    target = firstAppointmentFocus(
+                        state.events, focusDates, displayedEmployees.map { it.id }, state.viewMode,
+                    ),
+                    columnWidthPx = with(density) { focusColumnWidth.toPx() },
+                    hourHeightPx = with(density) { hourHeight.toPx() },
+                    horizontalScrollState = activeScrollState,
+                    verticalScrollState = verticalScrollState,
+                )
+                Card(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 8.dp, vertical = 10.dp)
+                    ) {
+                        Column(modifier = Modifier.width(sidebarWidth)) {
+                            Spacer(modifier = Modifier.height(headerHeight))
+                            CalendarHourSidebar(
+                                hourHeight = hourHeight,
+                                draggedStartMinutes = appointmentDrag?.startMinutes,
+                                draggedColor = appointmentDrag?.event?.color ?: LassoPrimary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 8.dp)
+                                    .verticalScroll(
+                                        state = verticalScrollState,
+                                        overscrollEffect = null,
                                     )
-                                } else if (isThreeDayView) {
-                                    if (isRangeTransition && !isBackwardTransition) {
-                                        CalendarDayColumns(
-                                            dates = previousRange.dates,
-                                            events = previousRange.events,
-                                            availableWidth = availableCalendarWidth,
-                                            hourHeight = hourHeight,
-                                            headerHeight = headerHeight,
-                                            verticalScrollState = verticalScrollState,
-                                            onEditAppointment = {},
-                                            onEmptySlotClick = { _, _ -> },
-                                        )
-                                    }
+                            )
+                        }
+
+                        CalendarRangeScroller(
+                            modifier = Modifier.fillMaxSize(),
+                            scrollState = activeScrollState,
+                            enabled = initialShimmer == null && appointmentDrag == null && !state.isSavingAppointment,
+                            dayCount = state.viewMode.dayCount,
+                            isLoading = state.isLoading || isRangeTransition,
+                            isLoadingNextRange = state.isLoadingNextRange && previousRange?.fromDrag == true,
+                            isLoadingPreviousRange = state.isLoadingPreviousRange && previousRange?.fromDrag == true,
+                            userScrollEnabled = initialShimmer == null && !isRangeTransition && appointmentDrag == null,
+                            onNextRange = { navigateRange(CalendarRangeDirection.Next, true) },
+                            onPreviousRange = {
+                                navigateRange(
+                                    CalendarRangeDirection.Previous,
+                                    true
+                                )
+                            },
+                        ) {
+                            if (initialShimmer != null) {
+                                CalendarLoadingColumns(
+                                    brush = initialShimmer,
+                                    columnWidth = if (isThreeDayView) maxOf(
+                                        240.dp,
+                                        availableCalendarWidth / 2.2f
+                                    )
+                                    else employeeColumnWidth(availableCalendarWidth, 2, null),
+                                    headerHeight = headerHeight,
+                                    hourHeight = hourHeight,
+                                    verticalScrollState = verticalScrollState,
+                                )
+                            } else if (isThreeDayView) {
+                                if (isRangeTransition && !isBackwardTransition) {
                                     CalendarDayColumns(
-                                        dates = List(3) { state.selectedDate.plus(it, DateTimeUnit.DAY) },
-                                        events = state.events,
+                                        dates = previousRange.dates,
+                                        now = now,
+                                        events = previousRange.events,
                                         availableWidth = availableCalendarWidth,
-                                        dragEnabled = !isRangeTransition && !state.isLoading && !state.isSavingAppointment && !state.isDeleting,
-                                        onDragChanged = { appointmentDrag = it },
-                                        onAppointmentMoved = viewModel::moveAppointment,
                                         hourHeight = hourHeight,
                                         headerHeight = headerHeight,
                                         verticalScrollState = verticalScrollState,
-                                        onEditAppointment = { event ->
-                                            if (event.calendarBlockId != null) {
-                                                viewModel.showCalendarBlockDialog(event.calendarBlockId)
-                                            } else {
-                                            val employee = state.employeeSchedules.firstOrNull { it.id == event.employeeId }
-                                            val appointment = employee?.appointments?.firstOrNull { it.id == event.appointmentId }
-                                            if (appointment != null) {
-                                                viewModel.showEditAppointmentDialog(appointment, employee.id)
-                                            }
-                                            }
-                                        },
-                                        onEmptySlotClick = { date, startMinutes ->
-                                            viewModel.showNewAppointmentDialog(
-                                                date = date,
-                                                startMinutes = startMinutes,
-                                            )
-                                        },
+                                        onEditAppointment = {},
+                                        onEmptySlotClick = { _, _ -> },
                                     )
-                                    if (isBackwardTransition) {
-                                        CalendarDayColumns(
-                                            dates = previousRange.dates,
-                                            events = previousRange.events,
-                                            availableWidth = availableCalendarWidth,
-                                            hourHeight = hourHeight,
-                                            headerHeight = headerHeight,
-                                            verticalScrollState = verticalScrollState,
-                                            onEditAppointment = {},
-                                            onEmptySlotClick = { _, _ -> },
+                                }
+                                CalendarDayColumns(
+                                    dates = List(3) {
+                                        state.selectedDate.plus(
+                                            it,
+                                            DateTimeUnit.DAY
                                         )
-                                    }
-                                } else {
-                                    if (isRangeTransition && !isBackwardTransition) {
-                                        CalendarEmployeeColumns(previousEmployees, previousRange.events,
-                                            previousColumnWidth, hourHeight, headerHeight, verticalScrollState,
-                                            selectedEmployeeId == null)
-                                    }
-                                    CalendarEmployeeColumns(displayedEmployees, state.events,
-                                        columnWidth, hourHeight, headerHeight, verticalScrollState,
+                                    },
+                                    events = state.events,
+                                    now = now,
+                                    availableWidth = availableCalendarWidth,
+                                    dragEnabled = !isRangeTransition && !state.isLoading && !state.isSavingAppointment && !state.isDeleting,
+                                    onDragChanged = { appointmentDrag = it },
+                                    onAppointmentMoved = viewModel::moveAppointment,
+                                    hourHeight = hourHeight,
+                                    headerHeight = headerHeight,
+                                    verticalScrollState = verticalScrollState,
+                                    onEditAppointment = { event ->
+                                        if (event.calendarBlockId != null) {
+                                            viewModel.showCalendarBlockDialog(event.calendarBlockId)
+                                        } else {
+                                            val employee =
+                                                state.employeeSchedules.firstOrNull { it.id == event.employeeId }
+                                            val appointment =
+                                                employee?.appointments?.firstOrNull { it.id == event.appointmentId }
+                                            if (appointment != null) {
+                                                viewModel.showEditAppointmentDialog(
+                                                    appointment,
+                                                    employee.id
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onEmptySlotClick = { date, startMinutes ->
+                                        viewModel.showNewAppointmentDialog(
+                                            date = date,
+                                            startMinutes = startMinutes,
+                                        )
+                                    },
+                                )
+                                if (isBackwardTransition) {
+                                    CalendarDayColumns(
+                                        dates = previousRange.dates,
+                                        now = now,
+                                        events = previousRange.events,
+                                        availableWidth = availableCalendarWidth,
+                                        hourHeight = hourHeight,
+                                        headerHeight = headerHeight,
+                                        verticalScrollState = verticalScrollState,
+                                        onEditAppointment = {},
+                                        onEmptySlotClick = { _, _ -> },
+                                    )
+                                }
+                            } else {
+                                if (isRangeTransition && !isBackwardTransition) {
+                                    CalendarEmployeeColumns(
+                                        previousEmployees,
+                                        previousRange.events,
+                                        previousColumnWidth,
+                                        hourHeight,
+                                        headerHeight,
+                                        verticalScrollState,
                                         selectedEmployeeId == null,
-                                        dragEnabled = !isRangeTransition && !state.isLoading && !state.isSavingAppointment && !state.isDeleting,
-                                        onDragChanged = { appointmentDrag = it },
-                                        onAppointmentMoved = viewModel::moveAppointment,
-                                        onEditAppointment = viewModel::showEditAppointmentDialog,
-                                        onOpenCalendarBlock = { viewModel.showCalendarBlockDialog(it) },
-                                        onEmptySlotClick = { employeeId, startMinutes ->
-                                            viewModel.showNewAppointmentDialog(employeeId, state.selectedDate, startMinutes)
-                                        })
-                                    if (isBackwardTransition) {
-                                        CalendarEmployeeColumns(previousEmployees, previousRange.events,
-                                            previousColumnWidth, hourHeight, headerHeight, verticalScrollState,
-                                            selectedEmployeeId == null)
-                                    }
+                                        currentTimeMinutes = if (previousRange.startDate == now.date) now.hour * 60 + now.minute else null,
+                                    )
+                                }
+                                CalendarEmployeeColumns(
+                                    displayedEmployees, state.events,
+                                    columnWidth, hourHeight, headerHeight, verticalScrollState,
+                                    selectedEmployeeId == null,
+                                    currentTimeMinutes = if (state.selectedDate == now.date) now.hour * 60 + now.minute else null,
+                                    dragEnabled = !isRangeTransition && !state.isLoading && !state.isSavingAppointment && !state.isDeleting,
+                                    onDragChanged = { appointmentDrag = it },
+                                    onAppointmentMoved = viewModel::moveAppointment,
+                                    onEditAppointment = viewModel::showEditAppointmentDialog,
+                                    onOpenCalendarBlock = { viewModel.showCalendarBlockDialog(it) },
+                                    onEmptySlotClick = { employeeId, startMinutes ->
+                                        viewModel.showNewAppointmentDialog(
+                                            employeeId,
+                                            state.selectedDate,
+                                            startMinutes
+                                        )
+                                    })
+                                if (isBackwardTransition) {
+                                    CalendarEmployeeColumns(
+                                        previousEmployees,
+                                        previousRange.events,
+                                        previousColumnWidth,
+                                        hourHeight,
+                                        headerHeight,
+                                        verticalScrollState,
+                                        selectedEmployeeId == null,
+                                        currentTimeMinutes = if (previousRange.startDate == now.date) now.hour * 60 + now.minute else null,
+                                    )
                                 }
                             }
                         }
                     }
+                }
             }
         }
     }
 
-    CalendarDialogs(state, viewModel, selectedEmployeeId)
+    CalendarDialogs(state, viewModel, selectedEmployeeId, onOpenPos)
 
 }
 
@@ -390,21 +468,24 @@ private fun CalendarEmployeeColumns(
     onDragChanged: (CalendarAppointmentDrag?) -> Unit = {},
     onAppointmentMoved: (Event, Int) -> Unit = { _, _ -> },
     onOpenCalendarBlock: (Int) -> Unit = {},
+    currentTimeMinutes: Int? = null,
 ) {
     if (employees.isEmpty()) Box(Modifier.width(columnWidth))
-    employees.forEach { employee ->
+    employees.forEachIndexed { index, employee ->
         Column(Modifier.width(columnWidth)) {
-            EmployeeHeader(employee.name, employee.appointments.size, showEmployeeName,
-                Modifier.height(headerHeight).fillMaxWidth())
+            EmployeeHeader(
+                employee.name, employee.appointments.size, showEmployeeName,
+                Modifier.height(headerHeight).fillMaxWidth()
+            )
             CalendarEvents(
                 hourHeight = hourHeight,
                 verticalScrollState = verticalScrollState,
                 events = events.filter { it.employeeId == employee.id },
                 onEditAppointment = { event ->
                     if (event.calendarBlockId != null) onOpenCalendarBlock(event.calendarBlockId) else {
-                    employee.appointments.firstOrNull { it.id == event.appointmentId }?.let {
-                        onEditAppointment(it, employee.id)
-                    }
+                        employee.appointments.firstOrNull { it.id == event.appointmentId }?.let {
+                            onEditAppointment(it, employee.id)
+                        }
                     }
                 },
                 onEmptySlotClick = { onEmptySlotClick(employee.id, it) },
@@ -413,12 +494,18 @@ private fun CalendarEmployeeColumns(
                 dragEnabled = dragEnabled,
                 onDragChanged = onDragChanged,
                 onAppointmentMoved = onAppointmentMoved,
+                currentTimeMinutes = currentTimeMinutes,
+                showCurrentTimeCircle = index == 0,
             )
         }
     }
 }
 
-private fun employeeColumnWidth(availableWidth: Dp, employeeCount: Int, selectedEmployeeId: Int?): Dp =
+private fun employeeColumnWidth(
+    availableWidth: Dp,
+    employeeCount: Int,
+    selectedEmployeeId: Int?
+): Dp =
     if (selectedEmployeeId != null) availableWidth
     else maxOf(140.dp, availableWidth / employeeCount.coerceAtLeast(1).toFloat())
 

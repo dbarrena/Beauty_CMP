@@ -1,5 +1,7 @@
 package com.lasso.lassoapp.desktop
 
+import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -85,6 +87,7 @@ fun DesktopApp() {
 private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
     var destination by remember { mutableStateOf(DesktopDestination.Calendar) }
     val screenState = rememberSaveableStateHolder()
+    var appointmentPosDraft by remember { mutableStateOf<AppointmentPosDraft?>(null) }
     Row(Modifier.fillMaxSize()) {
         DesktopNavigationRail(destination, onSelect = { destination = it })
         Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -92,8 +95,12 @@ private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
                 when (destination) {
                     DesktopDestination.Calendar -> DesktopCalendarScreen(
                         session, onLogout,
-                        onSubscription = { destination = DesktopDestination.Subscription })
-                    DesktopDestination.PointOfSale -> DesktopPosScreen()
+                        onSubscription = { destination = DesktopDestination.Subscription },
+                        onOpenPos = { draft ->
+                            appointmentPosDraft = draft
+                            destination = DesktopDestination.PointOfSale
+                        })
+                    DesktopDestination.PointOfSale -> DesktopPosScreen(appointmentPosDraft, onAppointmentLoaded = { appointmentPosDraft = null })
                     DesktopDestination.Subscription -> DesktopSubscriptionRoute(
                         session,
                         onCalendar = { destination = DesktopDestination.Calendar },

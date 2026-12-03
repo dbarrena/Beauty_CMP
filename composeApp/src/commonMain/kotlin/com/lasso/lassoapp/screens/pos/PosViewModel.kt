@@ -79,6 +79,20 @@ class PosViewModel(
         )
     }
 
+    fun initializeFromAppointment(draft: AppointmentPosDraft) {
+        val items = draft.services.distinctBy { it.id }.map { service ->
+            SelectedPosItem(instanceId = "${service.id}-${service.type}", lassoItem = service)
+        }
+        _state.value = _state.value.copy(
+            selectedPosItems = items.toMutableList(),
+            totalPrice = items.sumOf { it.price * it.quantity },
+            appointmentClient = draft.client,
+            selectedItemToEdit = null,
+            searchQuery = "",
+            catalogFilter = null,
+        )
+    }
+
     fun updateSelectedItem(item: SelectedPosItem) {
         val currentState = state.value
         val currentItems = currentState.selectedPosItems
@@ -102,6 +116,7 @@ class PosViewModel(
     fun removeSubmittedItems(submitted: List<SelectedPosItem>) {
         val remaining = reconcileSubmittedItems(_state.value.selectedPosItems, submitted)
         _state.value = _state.value.copy(selectedPosItems = remaining.toMutableList(),
+            appointmentClient = _state.value.appointmentClient.takeIf { remaining.isNotEmpty() },
             totalPrice = remaining.sumOf { it.price * it.quantity })
     }
 
@@ -109,6 +124,7 @@ class PosViewModel(
         _state.value = state.value.copy(
             selectedPosItems = mutableListOf<SelectedPosItem>(),
             totalPrice = 0.0,
+            appointmentClient = null,
             selectedItemToEdit = null
         )
     }
@@ -161,6 +177,7 @@ class PosViewModel(
 }
 
 data class PosModelState(
+    val appointmentClient: com.lasso.lassoapp.model.Client? = null,
     val isAvailableItemsLoading: Boolean = false,
     val availableItems: List<LassoItem> = emptyList(),
     val categories: List<ProductCategory> = emptyList(),

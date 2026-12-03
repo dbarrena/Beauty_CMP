@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoTertiary
+import lassoapp.composeapp.generated.resources.Res
+import lassoapp.composeapp.generated.resources.shopping_cart_icon
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 internal fun AppointmentDialogActions(
@@ -36,6 +39,8 @@ internal fun AppointmentDialogActions(
     onSave: () -> Unit,
     onDelete: () -> Unit,
     deleteContentDescription: String = "Eliminar cita",
+    onOpenPos: (() -> Unit)? = null,
+    canOpenPos: Boolean = true,
 ) {
     val isBusy = isSaving || isDeleting
     Row(
@@ -62,6 +67,22 @@ internal fun AppointmentDialogActions(
         }
 
         if (isEditing) {
+            if (onOpenPos != null) {
+                Button(
+                    onClick = onOpenPos,
+                    enabled = canOpenPos && !isBusy,
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(0.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = LassoPrimary, contentColor = Color.White),
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.shopping_cart_icon),
+                        contentDescription = "Cobrar cita",
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
             OutlinedButton(
                 onClick = onDelete,
                 enabled = !isBusy,

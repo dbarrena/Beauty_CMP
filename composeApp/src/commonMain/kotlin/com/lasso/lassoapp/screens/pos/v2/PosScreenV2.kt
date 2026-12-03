@@ -1,5 +1,7 @@
 package com.lasso.lassoapp.screens.pos.v2
 
+import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,7 +37,10 @@ import com.lasso.lassoapp.screens.product_catalog.dialog.new.NewProductServiceDi
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun PosScreenV2() {
+fun PosScreenV2(
+    appointmentDraft: AppointmentPosDraft? = null,
+    onAppointmentLoaded: () -> Unit = {}
+) {
     val viewModel = koinViewModel<PosViewModel>()
     val state = viewModel.state.collectAsState()
     val checkoutViewModel = koinViewModel<CheckoutDialogViewModelV2>()
@@ -62,6 +67,15 @@ fun PosScreenV2() {
                 state.value.catalogFilter,
                 viewModel::setCatalogFilter,
             )
+        }
+    }
+    LaunchedEffect(appointmentDraft, checkoutState.isSubmitting, checkoutState.completion?.id) {
+        appointmentDraft?.let {
+            if (checkoutViewModel.prepareAppointmentCheckout()) {
+                isCheckoutDialogDisplayed.value = false
+                viewModel.initializeFromAppointment(it)
+                onAppointmentLoaded()
+            }
         }
     }
     LaunchedEffect(checkoutState.completion?.id) {
@@ -105,6 +119,7 @@ fun PosScreenV2() {
     if (isCheckoutDialogDisplayed.value) {
         CheckoutDialogScreenV2(
             items = state.value.selectedPosItems,
+            initialClient = state.value.appointmentClient,
             totalPrice = state.value.totalPrice,
             onDismiss = { _ ->
                 isCheckoutDialogDisplayed.value = false

@@ -1,5 +1,7 @@
 package com.lasso.lassoapp.screens.home.v2
 
+import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +35,7 @@ fun HomeScreenV2(
     onNavigateToSales: () -> Unit,
     onNavigateToCashClosure: () -> Unit,
     onNavigateToCommissions: () -> Unit,
+    onOpenAppointmentPos: ((AppointmentPosDraft) -> Unit)? = null,
 ) {
     val viewModel = koinViewModel<HomeScreenViewModel>()
     val state = viewModel.state.collectAsState()
@@ -89,7 +92,7 @@ fun HomeScreenV2(
         }
     }
     selectedAppointment?.let { appointment ->
-        HomeAgendaAppointmentEditor(appointment) {
+        HomeAgendaAppointmentEditor(appointment, onOpenAppointmentPos) {
             selectedAppointment = null
             viewModel.refresh()
         }
@@ -97,7 +100,7 @@ fun HomeScreenV2(
 }
 
 @Composable
-private fun HomeAgendaAppointmentEditor(appointment: HomeAppointment, onClose: () -> Unit) {
+private fun HomeAgendaAppointmentEditor(appointment: HomeAppointment, onOpenPos: ((AppointmentPosDraft) -> Unit)?, onClose: () -> Unit) {
     val viewModel = koinViewModel<CalendarScreenViewModel>(key = "home-agenda-appointment")
     val state by viewModel.state.collectAsState()
     LaunchedEffect(appointment.id) {
@@ -108,5 +111,5 @@ private fun HomeAgendaAppointmentEditor(appointment: HomeAppointment, onClose: (
         viewModel.state.first { !it.isAppointmentDialogDisplayed }
         onClose()
     }
-    CalendarDialogs(state, viewModel, selectedEmployeeId = appointment.employee.id)
+    CalendarDialogs(state, viewModel, selectedEmployeeId = appointment.employee.id, onOpenPos = onOpenPos)
 }

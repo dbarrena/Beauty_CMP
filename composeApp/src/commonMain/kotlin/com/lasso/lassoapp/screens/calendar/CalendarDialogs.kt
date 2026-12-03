@@ -1,5 +1,7 @@
 package com.lasso.lassoapp.screens.calendar
 
+import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
+
 import androidx.compose.runtime.Composable
 import com.lasso.lassoapp.screens.calendar.dialog.AppointmentDialog
 import com.lasso.lassoapp.screens.calendar.dialog.CalendarBlockDialog
@@ -7,7 +9,12 @@ import com.lasso.lassoapp.screens.clients.dialog.ClientDialog
 
 /** Shared dialogs for both calendar shells. */
 @Composable
-internal fun CalendarDialogs(state: CalendarScreenState, viewModel: CalendarScreenViewModel, selectedEmployeeId: Int?) {
+internal fun CalendarDialogs(
+    state: CalendarScreenState,
+    viewModel: CalendarScreenViewModel,
+    selectedEmployeeId: Int?,
+    onOpenPos: ((AppointmentPosDraft) -> Unit)? = null
+) {
     if (state.isDateDialogDisplayed) {
         CalendarDateDialog(
             selectedDate = state.selectedDate,
@@ -55,6 +62,12 @@ internal fun CalendarDialogs(state: CalendarScreenState, viewModel: CalendarScre
             onDismiss = viewModel::hideAppointmentDialog,
             onEditClient = viewModel::showEditClientDialog,
             onResult = viewModel::saveAppointment,
+            onOpenPos = onOpenPos?.let { openPos ->
+                { draft ->
+                    viewModel.hideAppointmentDialog()
+                    openPos(draft)
+                }
+            },
             onDelete = {
                 state.selectedAppointment?.let { viewModel.deleteAppointment(it.id) }
             },

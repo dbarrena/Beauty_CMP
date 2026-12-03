@@ -1,5 +1,7 @@
 package com.lasso.lassoapp
 
+import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,6 +23,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -118,6 +123,11 @@ fun App() {
         typography = lassoTypography(),
     ) {
         val navController: NavHostController = rememberNavController()
+        var appointmentPosDraft by remember { mutableStateOf<AppointmentPosDraft?>(null) }
+        val openAppointmentPos: (AppointmentPosDraft) -> Unit = { draft ->
+            appointmentPosDraft = draft
+            navController.navigate(PosDestination) { launchSingleTop = true }
+        }
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentDestination = navBackStackEntry?.destination
 
@@ -273,6 +283,7 @@ fun App() {
                     composable<HomeDestination> {
                         HomeScreenV2(
                             onNavigateToPos = { navController.navigate(PosDestination) },
+                            onOpenAppointmentPos = openAppointmentPos,
                             onNavigateToCalendar = { navController.navigate(CalendarDestination) },
                             onNavigateToSales = { navController.navigate(SalesDestination) },
                             onNavigateToCashClosure = { navController.navigate(CashClosureDestination) },
@@ -280,7 +291,7 @@ fun App() {
                         )
                     }
                     composable<PosDestination> {
-                        PosScreenV2()
+                        PosScreenV2(appointmentPosDraft, onAppointmentLoaded = { appointmentPosDraft = null })
                     }
                     composable<SalesDestination> {
                         SalesScreenV2(
@@ -355,7 +366,7 @@ fun App() {
                         })
                     }
                     composable<CalendarDestination> {
-                        CalendarScreen()
+                        CalendarScreen(onOpenPos = openAppointmentPos)
                     }
                     composable<CashClosureDestination> {
                         CashClosureScreen()

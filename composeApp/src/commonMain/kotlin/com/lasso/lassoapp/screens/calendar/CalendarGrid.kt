@@ -50,6 +50,7 @@ internal fun CalendarEvents(
     scrollInternally: Boolean = true,
     currentTimeMinutes: Int? = null,
     compactShortEvents: Boolean = false,
+    showCurrentTimeCircle: Boolean = true,
 ) {
     val visibleHours = 19 // 05:00–23:45 (the last hour is partial)
     val hourStart = 5
@@ -116,7 +117,9 @@ internal fun CalendarEvents(
                 currentTimeMinutes?.takeIf { it in hourStart * 60..(23 * 60 + 45) }?.let {
                     val y = (it - hourStart * 60) / 60f * hourHeight.toPx()
                     drawLine(Color(0xFFEA625B), Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx())
-                    drawCircle(Color(0xFFEA625B), 4.dp.toPx(), Offset(4.dp.toPx(), y))
+                    if (showCurrentTimeCircle) {
+                        drawCircle(Color(0xFFEA625B), 4.dp.toPx(), Offset(4.dp.toPx(), y))
+                    }
                 }
             },
         content = {

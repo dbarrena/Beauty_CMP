@@ -48,11 +48,19 @@ class CheckoutDialogViewModelV2 internal constructor(private val repository: Che
     private var resumeSubmission = false
     private var nextCompletionId = 0L
 
+    fun prepareAppointmentCheckout(): Boolean {
+        if (_state.value.isSubmitting || _state.value.completion != null) return false
+        optionsJob?.cancel()
+        resumeSubmission = false
+        _state.value = CheckoutDialogState()
+        return true
+    }
+
     /** Visibility is separate from request lifetime. Never reset a pending or failed submission. */
-    fun beginCheckout() {
+    fun beginCheckout(initialClient: Client? = null) {
         if (resumeSubmission || _state.value.isSubmitting || _state.value.completion != null) return
         optionsJob?.cancel()
-        _state.value = CheckoutDialogState(isLoading = true)
+        _state.value = CheckoutDialogState(isLoading = true, selectedClient = initialClient)
         optionsJob =
             viewModelScope.launch {
                 try {
