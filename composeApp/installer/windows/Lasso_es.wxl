@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization xmlns="http://schemas.microsoft.com/wix/2006/localization" Culture="es-es" Codepage="1252">
+  <String Id="WelcomeDlgTitle">{\WixUI_Font_Bigger}Bienvenido a Lasso</String>
+  <String Id="WelcomeDlgDescription">Instala Lasso para gestionar las citas y las ventas de tu negocio. Haz clic en Siguiente para continuar.</String>
+  <String Id="InstallDirDlgTitle">{\WixUI_Font_Title}Carpeta de instalación</String>
+  <String Id="InstallDirDlgDescription">Elige dónde quieres instalar Lasso.</String>
+  <String Id="VerifyReadyDlgInstallTitle">{\WixUI_Font_Title}Todo listo para instalar Lasso</String>
+  <String Id="ProgressDlgTitleInstalling">{\WixUI_Font_Title}Instalando Lasso</String>
+  <String Id="ProgressDlgTextInstalling">Espera mientras se instala Lasso en tu equipo.</String>
+  <String Id="ExitDialogOptionalText">Gracias por elegir Lasso.</String>
+</WixLocalization>

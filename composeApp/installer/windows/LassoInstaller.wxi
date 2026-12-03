@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Include xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <WixVariable Id="WixUIBannerBmp" Value="$(var.LassoResources)/banner.bmp" />
+  <WixVariable Id="WixUIDialogBmp" Value="$(var.LassoResources)/dialog.bmp" />
+  <Property Id="LASSO_DESKTOP_SHORTCUT" Value="1" />
+  <Property Id="LASSO_LAUNCH" Value="1" />
+  <Binary Id="LassoInstallerActions" SourceFile="$(var.LassoResources)/LassoInstallerActions.CA.dll" />
+  <CustomAction Id="LassoCompleteInstallation" BinaryKey="LassoInstallerActions"
+                DllEntry="CompleteInstallation" Execute="immediate" Return="check" />
+
+  <!-- The shortcut is optional and created after installation; MSI owns its uninstall cleanup. -->
+  <DirectoryRef Id="TARGETDIR">
+    <Directory Id="DesktopFolder" Name="Desktop">
+      <Component Id="LassoDesktopShortcutCleanup" Guid="*" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Lasso\Installer" Name="DesktopShortcutCleanup"
+                       Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFile Id="RemoveLassoDesktopShortcut" Name="Lasso.lnk" On="uninstall" />
+      </Component>
+    </Directory>
+  </DirectoryRef>
+
+  <!-- Override the stock success page while keeping WiX's cancellation/error pages. -->
+  <UI>
+    <Dialog Id="LassoExitDialog" Width="370" Height="270" Title="Instalación de Lasso">
+      <Control Id="Background" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="WixUI_Bmp_Dialog" />
+      <Control Id="Title" Type="Text" X="135" Y="24" Width="220" Height="45" Transparent="yes" NoPrefix="yes">
+        <Text>{\WixUI_Font_Bigger}Lasso está listo</Text>
+        <Condition Action="hide">REMOVE~="ALL"</Condition>
+      </Control>
+      <Control Id="UninstalledTitle" Type="Text" X="135" Y="24" Width="220" Height="45" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="{\WixUI_Font_Bigger}Lasso se desinstaló">
+        <Condition Action="show">REMOVE~="ALL"</Condition>
+      </Control>
+      <Control Id="Description" Type="Text" X="135" Y="78" Width="215" Height="70" Transparent="yes" NoPrefix="yes">
+        <Text>El proceso se completó correctamente. Haz clic en Finalizar para cerrar el asistente.</Text>
+      </Control>
+      <Control Id="DesktopShortcut" Type="CheckBox" X="135" Y="164" Width="225" Height="20"
+               Property="LASSO_DESKTOP_SHORTCUT" CheckBoxValue="1" Text="Crear un acceso directo en el escritorio">
+        <Condition Action="hide">Installed OR REMOVE~="ALL"</Condition>
+      </Control>
+      <Control Id="LaunchLasso" Type="CheckBox" X="135" Y="190" Width="215" Height="20"
+               Property="LASSO_LAUNCH" CheckBoxValue="1" Text="Iniciar Lasso">
+        <Condition Action="hide">Installed OR REMOVE~="ALL"</Condition>
+      </Control>
+      <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+      <Control Id="Finish" Type="PushButton" X="278" Y="243" Width="80" Height="17"
+               Default="yes" Cancel="yes" Text="Finalizar">
+        <Publish Event="DoAction" Value="LassoCompleteInstallation" Order="1">NOT Installed AND NOT REMOVE~="ALL"</Publish>
+        <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
+      </Control>
+    </Dialog>
+    <InstallUISequence>
+      <Show Dialog="ExitDialog" Before="ExecuteAction">0</Show>
+      <Show Dialog="LassoExitDialog" OnExit="success" />
+    </InstallUISequence>
+    <AdminUISequence>
+      <Show Dialog="ExitDialog" Before="ExecuteAction">0</Show>
+      <Show Dialog="LassoExitDialog" OnExit="success" />
+    </AdminUISequence>
+  </UI>
+</Include>

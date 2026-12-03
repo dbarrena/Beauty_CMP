@@ -54,9 +54,21 @@ Run shared calendar and desktop mouse interaction tests:
 
 Build an app image with `:composeApp:createDistributable`. Native installers use
 `:composeApp:packageDistributionForCurrentOS` and must be built on their target OS
-(Windows MSI packaging also needs WiX). Session data is stored in the user's
+(Windows MSI packaging uses the WiX tools downloaded by Compose). Session data is stored in the user's
 `LOCALAPPDATA/Lasso` on Windows, `Library/Application Support/Lasso` on macOS,
 or `$XDG_DATA_HOME/lasso` (default `~/.local/share/lasso`) on Linux.
+
+Build the Spanish Windows installer with JDK 17 and `:composeApp:packageMsi`.
+It uses the existing Lasso artwork and offers **Crear un acceso directo en el
+escritorio** and **Iniciar Lasso** on the completion page; both are checked by
+default and run only when clicking **Finalizar** after a successful installation.
+The app installs for the current Windows user under `%LOCALAPPDATA%\LassoDesktop`,
+separate from its existing data folder. Remove an older all-users install
+before switching to this per-user installer. Uninstall removes the desktop shortcut;
+silent installs do not launch Lasso or create that optional desktop shortcut.
+The MSI is written to `composeApp/build/compose/binaries/main/msi/`.
+Windows installer sources and its isolated verification script are in
+`composeApp/installer/windows/`.
 
 Dragging currently changes time within the same day and employee, matching mobile.
 Calendar times follow the device's system timezone, also matching mobile.

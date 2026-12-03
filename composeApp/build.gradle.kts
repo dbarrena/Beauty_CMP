@@ -1,5 +1,7 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
+import java.io.File
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -152,6 +154,51 @@ compose.desktop {
             macOS { iconFile.set(project.file("desktopIcons/lasso.icns")) }
             windows { iconFile.set(project.file("desktopIcons/lasso.ico")) }
             modules("java.sql", "jdk.unsupported", "jdk.crypto.ec")
+        }
+    }
+}
+
+if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+    afterEvaluate {
+        val installerResources = layout.buildDirectory.dir("installer/windows")
+        val prepareWindowsInstaller = tasks.register<Exec>("prepareWindowsInstaller") {
+            dependsOn(rootProject.tasks.matching { it.name == "unzipWix" })
+            inputs.dir("installer/windows")
+            inputs.property("jdkHome", System.getProperty("java.home"))
+            inputs.file("src/commonMain/composeResources/drawable/lasso_icon_minimal.png")
+            inputs.file("src/desktopMain/composeResources/drawable/lasso_desktop_wordmark.png")
+            outputs.dir(installerResources)
+            commandLine("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                file("installer/windows/PrepareInstaller.ps1"), "-JdkHome", System.getProperty("java.home"),
+                "-WixDir", tasks.named<AbstractJPackageTask>("packageMsi").get().wixToolsetDir.get().asFile,
+                "-OutputDir", installerResources.get().asFile)
+        }
+        // Compose clears its own resource directory; package the standard app image with our WiX resources.
+        val packageLassoMsi = tasks.register<Exec>("packageLassoMsi") {
+            dependsOn("createDistributable", prepareWindowsInstaller)
+            val msiTask = tasks.named<AbstractJPackageTask>("packageMsi")
+            val output = layout.buildDirectory.dir("compose/binaries/main/msi")
+            inputs.dir(layout.buildDirectory.dir("compose/binaries/main/app/Lasso"))
+            inputs.dir(installerResources)
+            inputs.property("packageVersion", compose.desktop.application.nativeDistributions.packageVersion!!)
+            outputs.dir(output)
+            doFirst {
+                output.get().asFile.mkdirs()
+                environment("PATH", msiTask.get().wixToolsetDir.get().asFile.absolutePath + File.pathSeparator + System.getenv("PATH"))
+                commandLine(File(msiTask.get().javaHome.get(), "bin/jpackage.exe"),
+                    "--verbose", "--type", "msi", "--app-image", layout.buildDirectory.dir("compose/binaries/main/app/Lasso").get().asFile,
+                    "--dest", output.get().asFile, "--name", "Lasso",
+                    "--app-version", compose.desktop.application.nativeDistributions.packageVersion!!,
+                    "--vendor", "Lasso", "--description", "Gestiona las citas y las ventas de tu negocio con Lasso.",
+                    "--win-per-user-install", "--win-menu", "--win-dir-chooser",
+                    "--install-dir", "LassoDesktop",
+                    "--win-upgrade-uuid", "2566b717-910f-3184-b387-ffb676314384",
+                    "--resource-dir", installerResources.get().asFile)
+            }
+        }
+        tasks.named("packageMsi") {
+            enabled = false
+            dependsOn(packageLassoMsi)
         }
     }
 }
