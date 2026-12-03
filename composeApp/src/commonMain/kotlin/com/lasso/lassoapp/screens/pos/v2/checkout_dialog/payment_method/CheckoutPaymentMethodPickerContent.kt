@@ -35,6 +35,7 @@ fun CheckoutPaymentMethodPickerContent(
     onMethodClicked: (checkoutPaymentMethod: CheckoutPaymentMethod) -> Unit,
     onRegisterDiscountClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    clientSelector: (@Composable () -> Unit)? = null,
 ) {
     val appliedDiscount = discountAmount?.coerceIn(0.0, totalPrice.coerceAtLeast(0.0)) ?: 0.0
     val payableTotal = (totalPrice - appliedDiscount).coerceAtLeast(0.0)
@@ -66,6 +67,7 @@ fun CheckoutPaymentMethodPickerContent(
         Column(
             verticalArrangement = Arrangement.spacedBy(CheckoutPaymentMethodTokens.gapBetweenRows)
         ) {
+            clientSelector?.invoke()
             CheckoutPaymentMethodRow(
                 label = "Efectivo",
                 style =

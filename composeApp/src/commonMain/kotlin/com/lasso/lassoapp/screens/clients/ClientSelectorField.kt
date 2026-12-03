@@ -23,6 +23,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,16 +38,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.model.Client
+import com.lasso.lassoapp.screens.clients.dialog.ClientDialog
+import com.lasso.lassoapp.screens.clients.search_client_dialog.SearchClientDialog
 import com.lasso.lassoapp.screens.utils.AdaptiveActionRow
 import com.lasso.lassoapp.screens.utils.labelWidth
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoSurfaceVariant
 import com.lasso.lassoapp.ui.theme.LassoTextMuted
 import com.lasso.lassoapp.utils.buildWhatsAppUrl
+import kotlinx.coroutines.launch
 import lassoapp.composeapp.generated.resources.Res
 import lassoapp.composeapp.generated.resources.whatsapp_icon
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.koinInject
 
 private val WhatsAppGreen = Color(0xFF25D366)
 
@@ -48,19 +60,66 @@ private val WhatsAppGreen = Color(0xFF25D366)
 fun ClientSelectorField(
     selectedClient: Client?,
     enabled: Boolean,
-    onSearchClick: () -> Unit,
+    onClientSelected: (Client) -> Unit,
     onClientRemoved: () -> Unit,
-    onNewClient: () -> Unit,
+    onClientCreated: (Client) -> Unit = onClientSelected,
     label: String = "Cliente (opcional)",
     showWhatsAppAction: Boolean = false,
     onEditClient: ((Client) -> Unit)? = null,
     whatsAppMessage: String? = null,
+    selectedClientId: Int? = selectedClient?.id,
+    selectedClientName: String? = selectedClient?.name,
+    labelModifier: Modifier = Modifier,
 ) {
+    val api = koinInject<LassoApi>()
+    val scope = rememberCoroutineScope()
+    val selector = remember { ClientSelectorState(api) }
+    var showSearch by remember { mutableStateOf(false) }
+    var showCreate by remember { mutableStateOf(false) }
+    val onCreated by rememberUpdatedState(onClientCreated)
+    val onSelected by rememberUpdatedState(onClientSelected)
+
+    // Appointments can supply an existing client's ID before its full details are available.
+    LaunchedEffect(selectedClientId, selectedClient == null) {
+        if (selectedClientId != null && selectedClient == null) {
+            selector.loadClients()
+            selector.clients.firstOrNull { it.id == selectedClientId }?.let(onSelected)
+        }
+    }
+
+    if (showSearch) {
+        SearchClientDialog(
+            clients = selector.clients,
+            isLoading = selector.isLoading,
+            error = selector.loadError,
+            onRetry = { scope.launch { selector.loadClients() } },
+            onDismiss = { showSearch = false },
+            onClientSelected = onClientSelected,
+            onNewClient = { selector.clearSaveError(); showCreate = true },
+        )
+    }
+    if (showCreate) {
+        ClientDialog(
+            client = null,
+            isLoading = selector.isSaving,
+            error = selector.saveError,
+            onDismiss = { if (!selector.isSaving) showCreate = false },
+            onSave = { request ->
+                scope.launch {
+                    val client = selector.createClient(request)
+                    if (client != null) {
+                        showCreate = false
+                        onCreated(client)
+                    }
+                }
+            },
+        )
+    }
     val uriHandler = LocalUriHandler.current
-    ClientSelectorLabel(label)
-    if (selectedClient != null) {
+    ClientSelectorLabel(label, labelModifier)
+    if (selectedClientId != null) {
         val whatsAppUrl =
-            selectedClient.phone
+            selectedClient?.phone
                 ?.takeIf { showWhatsAppAction }
                 ?.let { buildWhatsAppUrl(phone = it, message = whatsAppMessage ?: "Hola ${selectedClient.name}") }
         Row(
@@ -69,6 +128,11 @@ fun ClientSelectorField(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
+                onClick = {
+                    showSearch = true
+                    scope.launch { selector.loadClients() }
+                },
+                enabled = enabled,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(24.dp),
                 color = LassoPrimary,
@@ -78,7 +142,7 @@ fun ClientSelectorField(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = selectedClient.name,
+                        text = selectedClientName ?: "Cliente",
                         color = Color.White,
                         fontWeight = FontWeight.Medium,
                         fontSize = 16.sp,
@@ -86,7 +150,7 @@ fun ClientSelectorField(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (onEditClient != null) {
+                    if (onEditClient != null && selectedClient != null) {
                         IconButton(
                             onClick = { onEditClient(selectedClient) },
                             enabled = enabled,
@@ -142,7 +206,10 @@ fun ClientSelectorField(
         secondMinFieldWidth = labelWidth("Nuevo", buttonStyle) + 24.dp,
         first = { fieldModifier ->
             Surface(
-                onClick = onSearchClick,
+                onClick = {
+                    showSearch = true
+                    scope.launch { selector.loadClients() }
+                },
                 enabled = enabled,
                 modifier = fieldModifier.heightIn(min = 48.dp),
                 shape = RoundedCornerShape(24.dp),
@@ -169,7 +236,7 @@ fun ClientSelectorField(
         },
         second = { fieldModifier ->
             Button(
-                onClick = onNewClient,
+                onClick = { selector.clearSaveError(); showCreate = true },
                 enabled = enabled,
                 modifier = fieldModifier.heightIn(min = 48.dp),
                 shape = RoundedCornerShape(24.dp),
@@ -183,12 +250,12 @@ fun ClientSelectorField(
 }
 
 @Composable
-private fun ClientSelectorLabel(text: String) {
+private fun ClientSelectorLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         color = com.lasso.lassoapp.ui.theme.LassoTextPrimary,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
-        modifier = Modifier.padding(bottom = 7.dp),
+        modifier = modifier.padding(bottom = 4.dp),
     )
 }

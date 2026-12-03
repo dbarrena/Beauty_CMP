@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.model.Client
-import com.lasso.lassoapp.model.ClientWriteRequest
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.Payment
 import com.lasso.lassoapp.model.SaleApiResponse
@@ -43,18 +42,17 @@ class SaleDetailsDialogScreenViewModel(private val lassoApi: LassoApi) : ViewMod
         val saleId = _state.value.sale?.id ?: return
         viewModelScope.launch {
             runCatching {
-                val clients = async { lassoApi.getClients() }
                 val employees = async { lassoApi.getEmployees() }
                 val refreshedSale = async { lassoApi.getSale(saleId) }
-                Triple(clients.await(), employees.await(), refreshedSale.await())
-            }.onSuccess { (clients, employees, refreshedSale) ->
+                employees.await() to refreshedSale.await()
+            }.onSuccess { (employees, refreshedSale) ->
                 _state.update {
                     if (it.sale?.id != saleId) return@update it
                     val authoritativeSale = refreshedSale ?: it.sale
                     it.copy(
                         sale = authoritativeSale,
                         draft = authoritativeSale?.toDraft(),
-                        clients = clients.sortedBy(Client::name),
+                        selectedClient = it.selectedClient?.takeIf { client -> client.id == authoritativeSale?.clientId },
                         employees = employees.sortedBy(Employee::name),
                         isLoadingOptions = false,
                         error = null,
@@ -65,15 +63,20 @@ class SaleDetailsDialogScreenViewModel(private val lassoApi: LassoApi) : ViewMod
                     if (it.sale?.id != saleId) return@update it
                     it.copy(
                         isLoadingOptions = false,
-                        error = throwable.message ?: "No se pudieron cargar clientes y empleados.",
+                        error = throwable.message ?: "No se pudieron cargar los datos de la venta.",
                     )
                 }
             }
         }
     }
 
-    fun selectClient(clientId: Int?) {
-        _state.update { state -> state.copy(draft = state.draft?.copy(clientId = clientId)) }
+    fun selectClient(client: Client?) {
+        _state.update { state ->
+            state.copy(
+                selectedClient = client,
+                draft = state.draft?.copy(clientId = client?.id),
+            )
+        }
     }
 
     fun selectEmployee(employeeId: Int) {
@@ -82,41 +85,6 @@ class SaleDetailsDialogScreenViewModel(private val lassoApi: LassoApi) : ViewMod
 
     fun selectDate(date: LocalDate) {
         _state.update { state -> state.copy(draft = state.draft?.copy(date = date)) }
-    }
-
-    fun showNewClientDialog() {
-        _state.update { it.copy(isNewClientDialogDisplayed = true, clientSaveError = null) }
-    }
-
-    fun hideNewClientDialog() {
-        if (_state.value.isSavingClient) return
-        _state.update { it.copy(isNewClientDialogDisplayed = false, clientSaveError = null) }
-    }
-
-    fun createClient(request: ClientWriteRequest) {
-        if (_state.value.isSavingClient) return
-        viewModelScope.launch {
-            _state.update { it.copy(isSavingClient = true, clientSaveError = null) }
-            runCatching { lassoApi.registerClient(request) }
-                .onSuccess { client ->
-                    _state.update { state ->
-                        state.copy(
-                            clients = (state.clients + client).distinctBy(Client::id).sortedBy(Client::name),
-                            draft = state.draft?.copy(clientId = client.id),
-                            isSavingClient = false,
-                            isNewClientDialogDisplayed = false,
-                        )
-                    }
-                }
-                .onFailure { throwable ->
-                    _state.update {
-                        it.copy(
-                            isSavingClient = false,
-                            clientSaveError = throwable.message ?: "No se pudo guardar el cliente.",
-                        )
-                    }
-                }
-        }
     }
 
     @OptIn(ExperimentalTime::class)
@@ -291,15 +259,12 @@ data class SaleParentDraft(
 data class SalesDetailScreenState(
     val sale: SaleApiResponse? = null,
     val draft: SaleParentDraft? = null,
-    val clients: List<Client> = emptyList(),
+    val selectedClient: Client? = null,
     val employees: List<Employee> = emptyList(),
     val isLoadingOptions: Boolean = false,
     val isSavingParent: Boolean = false,
     val isDetailOperationRunning: Boolean = false,
     val isDeletingSale: Boolean = false,
-    val isNewClientDialogDisplayed: Boolean = false,
-    val isSavingClient: Boolean = false,
-    val clientSaveError: String? = null,
     val isSavingPayments: Boolean = false,
     val paymentSaveError: String? = null,
     val dismissShouldReload: Boolean = false,

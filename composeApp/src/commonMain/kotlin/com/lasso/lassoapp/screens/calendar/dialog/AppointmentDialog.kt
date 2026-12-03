@@ -29,7 +29,6 @@ import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.Service
 import com.lasso.lassoapp.screens.calendar.CalendarPickerDialog
 import com.lasso.lassoapp.screens.clients.ClientSelectorField
-import com.lasso.lassoapp.screens.clients.search_client_dialog.SearchClientDialog
 import com.lasso.lassoapp.screens.product_catalog.dialog.search_service.SearchServiceDialog
 import com.lasso.lassoapp.screens.utils.DialogContentScaffold
 import com.lasso.lassoapp.screens.utils.LassoDialogFrame
@@ -42,7 +41,6 @@ import kotlinx.datetime.LocalDate
 fun AppointmentDialog(
     appointment: CalendarAppointment?,
     appointmentEmployeeId: Int?,
-    clients: List<Client>,
     employees: List<Employee>,
     services: List<Service>,
     initialDate: LocalDate,
@@ -52,7 +50,6 @@ fun AppointmentDialog(
     isDeleting: Boolean,
     optionsError: String? = null,
     onDismiss: () -> Unit,
-    onNewClient: () -> Unit,
     onEditClient: (Client) -> Unit,
     onResult: (AppointmentWriteRequest) -> Unit,
     onDelete: () -> Unit,
@@ -61,7 +58,6 @@ fun AppointmentDialog(
         rememberAppointmentFormState(
             appointment = appointment,
             appointmentEmployeeId = appointmentEmployeeId,
-            clients = clients,
             employees = employees,
             initialDate = initialDate,
             initialStartMinutes = initialStartMinutes,
@@ -70,7 +66,6 @@ fun AppointmentDialog(
     val formScrollState = rememberScrollState()
     val isBusy = isSaving || isDeleting
     var showDatePicker by remember { mutableStateOf(false) }
-    var showClientSearch by remember { mutableStateOf(false) }
     var showServiceSearch by remember { mutableStateOf(false) }
 
     LaunchedEffect(optionsError) {
@@ -117,10 +112,12 @@ fun AppointmentDialog(
         ) {
             ClientSelectorField(
                 selectedClient = formState.selectedClient,
+                selectedClientId = formState.selectedClientId,
+                selectedClientName = formState.selectedClient?.name ?: appointment?.client?.name,
                 enabled = !isBusy,
-                onSearchClick = { showClientSearch = true },
+                onClientSelected = formState::selectClient,
+                onClientCreated = formState::selectClient,
                 onClientRemoved = formState::clearClient,
-                onNewClient = onNewClient,
                 onEditClient = onEditClient,
                 showWhatsAppAction = appointment != null,
                 whatsAppMessage = formState.selectedClient?.let { client ->
@@ -193,15 +190,6 @@ fun AppointmentDialog(
                 formState.selectDate(it)
                 showDatePicker = false
             },
-        )
-    }
-
-    if (showClientSearch) {
-        SearchClientDialog(
-            clients = clients,
-            onDismiss = { showClientSearch = false },
-            onClientSelected = formState::selectClient,
-            onNewClient = onNewClient,
         )
     }
 

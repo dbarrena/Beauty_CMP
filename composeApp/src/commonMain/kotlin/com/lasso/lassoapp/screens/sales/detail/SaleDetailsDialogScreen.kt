@@ -67,8 +67,6 @@ import com.lasso.lassoapp.model.SaleApiResponse
 import com.lasso.lassoapp.model.SaleDetailApiResponse
 import com.lasso.lassoapp.screens.calendar.CalendarPickerDialog
 import com.lasso.lassoapp.screens.clients.ClientSelectorField
-import com.lasso.lassoapp.screens.clients.dialog.ClientDialog
-import com.lasso.lassoapp.screens.clients.search_client_dialog.SearchClientDialog
 import com.lasso.lassoapp.screens.sales.detail.edit_dialog.EditSalePaymentsDialog
 import com.lasso.lassoapp.screens.sales.detail.edit_dialog.SaleDetailEditDialogScreen
 import com.lasso.lassoapp.screens.utils.formatDdMmYyyy
@@ -95,7 +93,6 @@ fun SaleDetailsDialogScreen(
     var detailPendingDelete by remember { mutableStateOf<SaleDetailApiResponse?>(null) }
     var confirmSaleDelete by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
-    var showClientSearch by remember(sale.id) { mutableStateOf(false) }
     var showPaymentEditor by remember(sale.id) { mutableStateOf(false) }
 
     LaunchedEffect(sale.id) { viewModel.setSale(sale) }
@@ -138,9 +135,8 @@ fun SaleDetailsDialogScreen(
                         ) {
                             ParentFields(
                                 state = state,
-                                onClientSearchClick = { showClientSearch = true },
+                                onClientSelected = viewModel::selectClient,
                                 onClientRemoved = { viewModel.selectClient(null) },
-                                onNewClient = viewModel::showNewClientDialog,
                                 onEmployeeSelected = viewModel::selectEmployee,
                                 onDateClick = { showDatePicker = true },
                             )
@@ -245,25 +241,6 @@ fun SaleDetailsDialogScreen(
         }
     }
 
-    if (showClientSearch) {
-        SearchClientDialog(
-            clients = state.clients,
-            onDismiss = { showClientSearch = false },
-            onClientSelected = { viewModel.selectClient(it.id) },
-            onNewClient = viewModel::showNewClientDialog,
-        )
-    }
-
-    if (state.isNewClientDialogDisplayed) {
-        ClientDialog(
-            client = null,
-            isLoading = state.isSavingClient,
-            error = state.clientSaveError,
-            onDismiss = viewModel::hideNewClientDialog,
-            onSave = viewModel::createClient,
-        )
-    }
-
     if (showPaymentEditor) state.sale?.let { currentSale ->
         EditSalePaymentsDialog(
             payments = currentSale.payments,
@@ -317,20 +294,21 @@ fun SaleDetailsDialogScreen(
 @Composable
 private fun ParentFields(
     state: SalesDetailScreenState,
-    onClientSearchClick: () -> Unit,
+    onClientSelected: (com.lasso.lassoapp.model.Client) -> Unit,
     onClientRemoved: () -> Unit,
-    onNewClient: () -> Unit,
     onEmployeeSelected: (Int) -> Unit,
     onDateClick: () -> Unit,
 ) {
     val draft = state.draft ?: return
     val enabled = !state.isBusy && !state.isLoadingOptions
     ClientSelectorField(
-        selectedClient = draft.clientId?.let { id -> state.clients.firstOrNull { it.id == id } },
+        selectedClient = state.selectedClient,
+        selectedClientId = draft.clientId,
+        selectedClientName = state.selectedClient?.name ?: state.sale?.clientName,
         enabled = enabled,
-        onSearchClick = onClientSearchClick,
+        onClientSelected = onClientSelected,
+        onClientCreated = onClientSelected,
         onClientRemoved = onClientRemoved,
-        onNewClient = onNewClient,
     )
     Spacer(Modifier.height(14.dp))
     FieldLabel("Empleado")

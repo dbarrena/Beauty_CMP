@@ -70,6 +70,7 @@ class HomeAgendaDialogTest {
             override suspend fun getSessions() = listOf(session)
         })
         val koin = koinApplication { modules(module {
+            single<LassoApi> { api }
             factory { HomeScreenViewModel(api, repository) }
             factory { CalendarScreenViewModel(api, repository) }
         }) }

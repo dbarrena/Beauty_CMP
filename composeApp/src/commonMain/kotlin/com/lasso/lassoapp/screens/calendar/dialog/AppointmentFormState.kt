@@ -22,7 +22,7 @@ import kotlinx.datetime.toLocalDateTime
 
 @Stable
 internal class AppointmentFormState(
-    initialClient: Client?,
+    initialClientId: Int?,
     initialEmployee: Employee?,
     initialServices: List<AppointmentServiceSummary>,
     initialDate: LocalDate,
@@ -30,7 +30,9 @@ internal class AppointmentFormState(
     initialEndMinutes: Int,
     initialNotes: String,
 ) {
-    var selectedClient by mutableStateOf(initialClient)
+    var selectedClientId by mutableStateOf(initialClientId)
+        private set
+    var selectedClient by mutableStateOf<Client?>(null)
         private set
     var selectedEmployee by mutableStateOf(initialEmployee)
         private set
@@ -51,10 +53,12 @@ internal class AppointmentFormState(
 
     fun selectClient(client: Client) {
         selectedClient = client
+        selectedClientId = client.id
     }
 
     fun clearClient() {
         selectedClient = null
+        selectedClientId = null
     }
 
     fun selectEmployee(employee: Employee) {
@@ -92,17 +96,13 @@ internal class AppointmentFormState(
         notes = value
     }
 
-    fun useClientIfMissing(client: Client?) {
-        if (client != null && selectedClient == null) selectedClient = client
-    }
-
     fun useEmployeeIfMissing(employee: Employee?) {
         if (employee != null && selectedEmployee == null) selectedEmployee = employee
     }
 
     fun toRequest(): AppointmentWriteRequest = AppointmentWriteRequest(
         employeeId = requireNotNull(selectedEmployee).id,
-        clientId = selectedClient?.id,
+        clientId = selectedClientId,
         serviceIds = selectedServices.map { it.id },
         startsAt = selectedDate.atMinutes(startMinutes),
         endsAt = selectedDate.atMinutes(endMinutes),
@@ -114,7 +114,6 @@ internal class AppointmentFormState(
 internal fun rememberAppointmentFormState(
     appointment: CalendarAppointment?,
     appointmentEmployeeId: Int?,
-    clients: List<Client>,
     employees: List<Employee>,
     initialDate: LocalDate,
     initialStartMinutes: Int?,
@@ -126,7 +125,7 @@ internal fun rememberAppointmentFormState(
 
     val state = remember(appointment?.id, initialDate, initialStartMinutes) {
         AppointmentFormState(
-            initialClient = clients.firstOrNull { it.id == appointment?.client?.id },
+            initialClientId = appointment?.client?.id,
             initialEmployee = employees.firstOrNull { it.id == appointmentEmployeeId },
             initialServices = appointment?.services.orEmpty(),
             initialDate = appointmentStart?.date ?: initialDate,
@@ -139,9 +138,6 @@ internal fun rememberAppointmentFormState(
 
     LaunchedEffect(preferredClient) {
         if (preferredClient != null) state.selectClient(preferredClient)
-    }
-    LaunchedEffect(appointment?.id, clients) {
-        state.useClientIfMissing(clients.firstOrNull { it.id == appointment?.client?.id })
     }
     LaunchedEffect(appointmentEmployeeId, employees) {
         state.useEmployeeIfMissing(employees.firstOrNull { it.id == appointmentEmployeeId })

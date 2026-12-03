@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +52,9 @@ import com.lasso.lassoapp.ui.theme.LassoTextPrimary
 @Composable
 fun SearchClientDialog(
     clients: List<Client>,
+    isLoading: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
     onDismiss: () -> Unit,
     onClientSelected: (Client) -> Unit,
     onNewClient: () -> Unit,
@@ -117,7 +122,20 @@ fun SearchClientDialog(
                     }
                     Spacer(Modifier.height(16.dp))
 
-                    if (filteredClients.isEmpty()) {
+                    if (isLoading) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = LassoPrimary)
+                        }
+                    } else if (error != null) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(error, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                            TextButton(onClick = onRetry) { Text("Reintentar") }
+                        }
+                    } else if (filteredClients.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
                                 text = if (searchQuery.isBlank()) {

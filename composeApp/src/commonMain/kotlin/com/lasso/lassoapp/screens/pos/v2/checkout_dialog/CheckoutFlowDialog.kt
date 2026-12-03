@@ -5,13 +5,17 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.lasso.lassoapp.screens.clients.ClientSelectorField
 import com.lasso.lassoapp.screens.pos.SelectedPosItem
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.payment_amount.CheckoutSplitPaymentContent
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.payment_method.CheckoutPaymentMethodPickerContent
@@ -58,6 +62,18 @@ fun CheckoutFlowDialog(
                             onClose = { if (!state.isLoading) onDismiss(false) },
                             onMethodClicked = viewModel::navigateToSplitPayment,
                             onRegisterDiscountClicked = viewModel::navigateToRegisterDiscount,
+                            clientSelector = {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                                    ClientSelectorField(
+                                        selectedClient = state.selectedClient,
+                                        labelModifier = Modifier.padding(start = 8.dp),
+                                        enabled = !state.isSubmitting,
+                                        onClientSelected = viewModel::selectClient,
+                                        onClientCreated = viewModel::selectClient,
+                                        onClientRemoved = { viewModel.selectClient(null) },
+                                    )
+                                }
+                            },
                         )
                     }
 

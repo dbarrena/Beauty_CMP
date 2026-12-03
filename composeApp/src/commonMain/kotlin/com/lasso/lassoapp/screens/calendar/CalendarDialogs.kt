@@ -44,7 +44,6 @@ internal fun CalendarDialogs(state: CalendarScreenState, viewModel: CalendarScre
         AppointmentDialog(
             appointment = state.selectedAppointment,
             appointmentEmployeeId = state.selectedAppointmentEmployeeId,
-            clients = state.clients,
             employees = state.employees,
             services = state.services,
             initialDate = state.initialAppointmentDate ?: state.selectedDate,
@@ -54,7 +53,6 @@ internal fun CalendarDialogs(state: CalendarScreenState, viewModel: CalendarScre
             isDeleting = state.isDeleting,
             optionsError = state.optionsError ?: state.mutationError,
             onDismiss = viewModel::hideAppointmentDialog,
-            onNewClient = viewModel::showNewClientDialog,
             onEditClient = viewModel::showEditClientDialog,
             onResult = viewModel::saveAppointment,
             onDelete = {

@@ -205,15 +205,6 @@ class CalendarScreenViewModel(
         )
     }
 
-    fun showNewClientDialog() {
-        _state.value = _state.value.copy(
-            isNewClientDialogDisplayed = true,
-            editingClient = null,
-            clientSaveError = null,
-            createdClient = null,
-        )
-    }
-
     fun showEditClientDialog(client: Client) {
         if (_state.value.isSavingClient) return
         _state.value = _state.value.copy(
@@ -263,18 +254,13 @@ class CalendarScreenViewModel(
 
     fun saveClient(request: ClientWriteRequest) {
         if (_state.value.isSavingClient) return
-        val editingClient = _state.value.editingClient
+        val editingClient = _state.value.editingClient ?: return
         viewModelScope.launch {
             _state.value = _state.value.copy(isSavingClient = true, clientSaveError = null)
             try {
-                val client = if (editingClient == null) {
-                    lassoApi.registerClient(request)
-                } else {
-                    lassoApi.editClient(editingClient.id, request)
-                }
+                val client = lassoApi.editClient(editingClient.id, request)
                 _state.value = _state.value.copy(
                     isSavingClient = false,
-                    clients = (_state.value.clients.filterNot { it.id == client.id } + client).sortedBy(Client::name),
                     createdClient = client,
                     isNewClientDialogDisplayed = false,
                     editingClient = null,
@@ -445,13 +431,11 @@ class CalendarScreenViewModel(
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoadingOptions = true, optionsError = null)
             try {
-                val clients = lassoApi.getClients()
                 val session = sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
                 val employees = lassoApi.getEmployees().filter { session.isAdmin || it.id == session.employeeId }
                 val services = lassoApi.getServices()
                 _state.value = _state.value.copy(
                     isLoadingOptions = false,
-                    clients = clients.sortedBy(Client::name),
                     employees = employees.sortedBy(Employee::name),
                     services = services.sortedBy(Service::name),
                 )
@@ -494,7 +478,6 @@ data class CalendarScreenState(
     val mutationError: String? = null,
     val optionsError: String? = null,
     val clientSaveError: String? = null,
-    val clients: List<Client> = emptyList(),
     val employees: List<Employee> = emptyList(),
     val services: List<Service> = emptyList(),
     val createdClient: Client? = null,

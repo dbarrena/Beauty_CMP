@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lasso.lassoapp.data.local.session.SessionRepository
 import com.lasso.lassoapp.data.remote.LassoApi
+import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.Payment
 import com.lasso.lassoapp.model.Sale
@@ -111,6 +112,10 @@ class CheckoutDialogViewModelV2 internal constructor(private val repository: Che
         if (!_state.value.isSubmitting) _state.update { it.copy(selectedEmployee = employee) }
     }
 
+    fun selectClient(client: Client?) {
+        if (!_state.value.isSubmitting) _state.update { it.copy(selectedClient = client) }
+    }
+
     /** A completed cart is reconciled by the screen even if this dialog is currently hidden. */
     fun acknowledgeCompletion(id: Long, dialogVisible: Boolean) {
         if (_state.value.completion?.id != id) return
@@ -129,6 +134,7 @@ class CheckoutDialogViewModelV2 internal constructor(private val repository: Che
         val payments = unprocessedPayments.map { it.copy() }
         val sale =
             Sale(
+                clientId = current.selectedClient?.id,
                 saleDetails =
                     snapshot.map {
                         SaleDetail(
@@ -188,6 +194,7 @@ class CheckoutDialogViewModelV2 internal constructor(private val repository: Che
         val employees: List<Employee> = emptyList(),
         val selectedEmployee: Employee? = null,
         val canSelectEmployee: Boolean = false,
+        val selectedClient: Client? = null,
         val discountAmount: Double? = null,
         val checkoutTotal: Double? = null,
         val draftPayments: List<CheckoutPayment> = emptyList(),

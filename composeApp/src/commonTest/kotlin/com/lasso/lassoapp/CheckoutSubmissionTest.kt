@@ -1,6 +1,7 @@
 package com.lasso.lassoapp
 
 import com.lasso.lassoapp.model.Employee
+import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.Product
 import com.lasso.lassoapp.model.Sale
 import com.lasso.lassoapp.screens.pos.SelectedPosItem
@@ -17,6 +18,7 @@ class CheckoutSubmissionTest {
         var fail = false
         var snapshot: Sale? = null
         val gate = CompletableDeferred<Unit>()
+        val client = Client(id = 42, name = "Ana", partnerId = 1)
 
         override suspend fun employees(): List<Employee> {
             optionsLoads++
@@ -41,6 +43,7 @@ class CheckoutSubmissionTest {
             val model = CheckoutDialogViewModelV2(repository)
             model.beginCheckout()
             runCurrent()
+            model.selectClient(repository.client)
             model.navigateToSplitPayment(CheckoutPaymentMethod.Cash)
             val item =
                 SelectedPosItem(
@@ -56,6 +59,9 @@ class CheckoutSubmissionTest {
             assertEquals(1, repository.calls)
             assertEquals(1, repository.optionsLoads)
             assertEquals(1, repository.snapshot!!.saleDetails.single().quantity)
+            assertEquals(42, repository.snapshot!!.clientId)
+            model.selectClient(null)
+            assertEquals(repository.client, model.state.value.selectedClient)
             assertEquals(payments, model.state.value.draftPayments)
             repository.gate.complete(Unit)
             runCurrent()
@@ -69,6 +75,7 @@ class CheckoutSubmissionTest {
             runCurrent()
             assertIs<CheckoutStep.MethodPicker>(model.state.value.step)
             assertEquals(2, repository.optionsLoads)
+            assertNull(model.state.value.selectedClient)
         } finally {
             Dispatchers.resetMain()
         }
@@ -82,6 +89,7 @@ class CheckoutSubmissionTest {
             val model = CheckoutDialogViewModelV2(repository)
             model.beginCheckout()
             runCurrent()
+            model.selectClient(repository.client)
             model.navigateToSplitPayment(CheckoutPaymentMethod.Cash)
             val items =
                 listOf(
@@ -98,10 +106,12 @@ class CheckoutSubmissionTest {
             assertEquals("Test failure", model.state.value.error)
             assertEquals(payments, model.state.value.draftPayments)
             assertFalse(model.state.value.isSubmitting)
+            assertEquals(repository.client, model.state.value.selectedClient)
             repository.fail = false
             model.registerSale(items, payments)
             runCurrent()
             assertEquals(2, repository.calls)
+            assertEquals(42, repository.snapshot!!.clientId)
             repository.gate.complete(Unit)
             runCurrent()
             assertIs<CheckoutStep.Success>(model.state.value.step)
@@ -109,4 +119,34 @@ class CheckoutSubmissionTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun clientSelectionAndRemovalPersistAcrossCheckoutSteps() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val repository = FakeRepository()
+            val model = CheckoutDialogViewModelV2(repository)
+            model.beginCheckout()
+            runCurrent()
+            model.selectClient(repository.client.copy(id = 43, name = "Ana nueva"))
+            model.navigateToRegisterDiscount()
+            model.registerDiscount(10.0)
+            model.navigateToSplitPayment(CheckoutPaymentMethod.Card)
+            model.navigateToMethodPicker()
+            assertEquals(43, model.state.value.selectedClient?.id)
+            model.selectClient(null)
+            model.registerSale(
+                listOf(SelectedPosItem(lassoItem = Product(name = "Labial", price = "250", commissionPercentage = null))),
+                listOf(CheckoutPayment(CheckoutPaymentMethod.Card, 240.0)),
+            )
+            runCurrent()
+            assertNull(repository.snapshot!!.clientId)
+            assertEquals(10.0, repository.snapshot!!.discountAmount)
+            repository.gate.complete(Unit)
+            runCurrent()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
 }

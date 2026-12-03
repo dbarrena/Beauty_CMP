@@ -194,12 +194,9 @@ class CalendarRangeLoadingTest {
     }
 
     @Test
-    fun clientEditsReplaceExistingOptionsAndKeepTheAppointmentOpen() = calendarTest { api, model ->
+    fun clientEditsReturnUpdatedClientAndKeepTheAppointmentOpen() = calendarTest { api, model ->
         model.showNewAppointmentDialog()
-        model.showNewClientDialog()
-        model.saveClient(ClientWriteRequest(name = "Original", phone = "5551234567"))
-        runCurrent()
-        val original = model.state.value.createdClient!!
+        val original = Client(4, "Original", phone = "5551234567", partnerId = 7)
 
         model.showEditClientDialog(original)
         val request = ClientWriteRequest(name = "Actualizado", email = "cliente@example.com")
@@ -213,7 +210,6 @@ class CalendarRangeLoadingTest {
         val updated = original.copy(name = request.name, email = request.email, phone = null)
         api.clientEditResponse.complete(updated)
         runCurrent()
-        assertEquals(listOf(updated), model.state.value.clients)
         assertEquals(updated, model.state.value.createdClient)
         assertEquals(null, model.state.value.editingClient)
         assertFalse(model.state.value.isNewClientDialogDisplayed)
@@ -242,7 +238,6 @@ class CalendarRangeLoadingTest {
         runCurrent()
         assertEquals(updated, model.state.value.createdClient)
         assertFalse(model.state.value.isNewClientDialogDisplayed)
-        model.showNewClientDialog()
         assertEquals(null, model.state.value.editingClient)
     }
 
@@ -439,7 +434,10 @@ class CalendarRangeLoadingTest {
     @Test
     fun unchangedAndInvalidDropsDoNotWrite() = calendarTest { api, model ->
         val event = model.state.value.events.first()
-        for (start in listOf(600, 601, 400, 1245)) model.moveAppointment(event, start)
+        // Unchanged, off the 15-minute grid, before 05:00, and ending after 23:45.
+        for (start in listOf(10 * 60, 10 * 60 + 1, 4 * 60 + 45, 23 * 60)) {
+            model.moveAppointment(event, start)
+        }
         runCurrent()
         assertTrue(api.moves.isEmpty())
         assertFalse(model.state.value.isSavingAppointment)
