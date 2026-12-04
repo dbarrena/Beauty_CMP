@@ -67,7 +67,10 @@ foreach ($kind in @('banner', 'dialog')) {
     $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
     if ($kind -eq 'banner') {
-        $graphics.DrawImage($wordmark, 378, 9, 100, 36)
+        # Keep the wordmark's original proportions and center it above the accent line.
+        $logoWidth = 100
+        $logoHeight = $logoWidth * $wordmark.Height / $wordmark.Width
+        $graphics.DrawImage($wordmark, [single]($bitmap.Width - 15 - $logoWidth), [single]((54 - $logoHeight) / 2), [single]$logoWidth, [single]$logoHeight)
         $brush = New-Object Drawing.SolidBrush([Drawing.ColorTranslator]::FromHtml('#00C9AA'))
         $graphics.FillRectangle($brush, 0, 54, 493, 4)
         $brush.Dispose()
@@ -75,11 +78,12 @@ foreach ($kind in @('banner', 'dialog')) {
         $panel = New-Object Drawing.Rectangle(0, 0, 164, 312)
         $gradient = New-Object Drawing.Drawing2D.LinearGradientBrush($panel, [Drawing.ColorTranslator]::FromHtml('#00C9AA'), [Drawing.ColorTranslator]::FromHtml('#008C7C'), 90)
         $graphics.FillRectangle($gradient, $panel)
-        $graphics.DrawImage($wordmark, (New-Object Drawing.Rectangle(20, 27, 124, 45)), 0, 0, $wordmark.Width, $wordmark.Height, [Drawing.GraphicsUnit]::Pixel, $whiteImage)
-        $graphics.DrawImage($mark, (New-Object Drawing.Rectangle(22, 125, 120, 88)), 650, 850, 1500, 1100, [Drawing.GraphicsUnit]::Pixel, $whiteImage)
-        $font = New-Object Drawing.Font('Segoe UI', 12, [Drawing.FontStyle]::Regular, [Drawing.GraphicsUnit]::Pixel)
-        $graphics.DrawString("Tu negocio,`nun solo lugar.", $font, [Drawing.Brushes]::White, 23, 258)
-        $font.Dispose(); $gradient.Dispose()
+        # Exclude the asset's transparent padding so the visible SS is centered.
+        $symbolWidth = 120
+        $symbolHeight = [int][Math]::Round($symbolWidth * 1050 / 1457)
+        $symbolBounds = [Drawing.Rectangle]::new(($panel.Width - $symbolWidth) / 2, ($panel.Height - $symbolHeight) / 2, $symbolWidth, $symbolHeight)
+        $graphics.DrawImage($mark, $symbolBounds, 671, 874, 1457, 1050, [Drawing.GraphicsUnit]::Pixel, $whiteImage)
+        $gradient.Dispose()
     }
     $bitmap.Save((Join-Path $OutputDir "$kind.bmp"), [Drawing.Imaging.ImageFormat]::Bmp)
     $graphics.Dispose(); $bitmap.Dispose()
