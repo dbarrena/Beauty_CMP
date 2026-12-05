@@ -75,6 +75,8 @@ fun EditEmployeeDialog(
     var calendarColor by remember(employee.id) { mutableStateOf(employee.calendarColor) }
     var isDisplayedOnCalendar by remember(employee.id) { mutableStateOf(employee.isDisplayedOnCalendar) }
     var canSeeSales by remember(employee.id) { mutableStateOf(employee.canSeeSales) }
+    var canViewFullCalendar by remember(employee.id) { mutableStateOf(employee.canViewFullCalendar) }
+    var allowOverlappingAppointments by remember(employee.id) { mutableStateOf(employee.allowOverlappingAppointments) }
 
     Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
         Card(
@@ -223,6 +225,10 @@ fun EditEmployeeDialog(
                             onDisplayedOnCalendarChange = { isDisplayedOnCalendar = it },
                             canSeeSales = canSeeSales,
                             onCanSeeSalesChange = { canSeeSales = it },
+                            canViewFullCalendar = canViewFullCalendar,
+                            onCanViewFullCalendarChange = { canViewFullCalendar = it },
+                            allowOverlappingAppointments = allowOverlappingAppointments,
+                            onAllowOverlappingAppointmentsChange = { allowOverlappingAppointments = it },
                             enabled = !isLoading
                         )
                     }
@@ -245,7 +251,9 @@ fun EditEmployeeDialog(
                                         serviceCommissionPercentage = serviceCommission,
                                         calendarColor = calendarColor,
                                         isDisplayedOnCalendar = isDisplayedOnCalendar,
-                                        canSeeSales = canSeeSales
+                                        canSeeSales = canSeeSales,
+                                        canViewFullCalendar = canViewFullCalendar,
+                                        allowOverlappingAppointments = allowOverlappingAppointments
                                     )
                                 )
                             },

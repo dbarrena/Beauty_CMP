@@ -44,6 +44,7 @@ internal fun CalendarEvents(
     modifier: Modifier = Modifier,
     arrangeOverlaps: Boolean = false,
     dragEnabled: Boolean = false,
+    canMoveAppointment: (Event) -> Boolean = { true },
     onDragChanged: (CalendarAppointmentDrag?) -> Unit = {},
     onAppointmentMoved: (Event, Int) -> Unit = { _, _ -> },
     dragAfterLongPress: Boolean = true,
@@ -126,7 +127,7 @@ internal fun CalendarEvents(
             placements.forEach { placement ->
                 val event = placement.event
                 val activeDrag = drag?.takeIf { it.event.appointmentId == event.appointmentId }
-                val dragModifier = if (dragEnabled && event.canDragAppointment()) Modifier.pointerInput(event, hourHeight, dragAfterLongPress) {
+                val dragModifier = if (dragEnabled && canMoveAppointment(event) && event.canDragAppointment()) Modifier.pointerInput(event, hourHeight, dragAfterLongPress) {
                     val startDrag: (Offset) -> Unit = {
                         dragPixels = 0f
                         drag = CalendarAppointmentDrag(event, event.start.hour * 60 + event.start.minute)

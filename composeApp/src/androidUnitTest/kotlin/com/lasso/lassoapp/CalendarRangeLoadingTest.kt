@@ -46,7 +46,7 @@ import kotlin.test.assertTrue
 class CalendarRangeLoadingTest {
     private val selectedDate = LocalDate(2026, 11, 6)
 
-    private class Request(val start: Long, val end: Long) {
+    private class Request(val start: Long, val end: Long, val fullCalendar: Boolean = false) {
         val response = CompletableDeferred<AppointmentCalendarResponse>()
 
         fun succeed(blocks: List<CalendarBlock> = emptyList()) {
@@ -59,7 +59,7 @@ class CalendarRangeLoadingTest {
                 EmployeeAppointmentSchedule(2, "Bea", listOf(
                     CalendarAppointment(11, startsAt = start + 12 * 60 * 60 * 1000L, endsAt = start + 13 * 60 * 60 * 1000L),
                 )),
-            )))
+            ), canManageFullCalendar = fullCalendar))
         }
     }
 
@@ -76,7 +76,7 @@ class CalendarRangeLoadingTest {
     }
 
     /** JVM proxy keeps unrelated Lasso endpoints out of this calendar-only fake. */
-    private class FakeApi {
+    private class FakeApi(val fullCalendar: Boolean = false) {
         val requests = mutableListOf<Request>()
         val moves = mutableListOf<MoveRequest>()
         val blocks = mutableListOf<BlockRequest>()
@@ -92,7 +92,7 @@ class CalendarRangeLoadingTest {
         ) { _, method, args ->
             when (method.name) {
                 "getAppointmentCalendar" -> {
-                    val request = Request(args[0] as Long, args[1] as Long)
+                    val request = Request(args[0] as Long, args[1] as Long, fullCalendar)
                     requests += request
                     val waitForResponse: suspend () -> AppointmentCalendarResponse = { request.response.await() }
                     waitForResponse.startCoroutine(args[2] as Continuation<AppointmentCalendarResponse>)
@@ -136,8 +136,8 @@ class CalendarRangeLoadingTest {
                     Client(8, body.name, body.phone, body.email, body.notes, partnerId = 7)
                 }
                 "getEmployees" -> listOf(
-                    Employee(1, "Ana", "ana@example.com", role = "empleado", partnerId = 7, updatedAt = null),
-                    Employee(2, "Bea", "bea@example.com", role = "empleado", partnerId = 7, updatedAt = null),
+                    Employee(1, "Ana", "ana@example.com", role = "empleado", partnerId = 7, updatedAt = null, canViewFullCalendar = fullCalendar),
+                    Employee(2, "Bea", "bea@example.com", role = "empleado", partnerId = 7, updatedAt = null, canViewFullCalendar = fullCalendar),
                 )
                 "getClients", "getServices" -> emptyList<Any>()
                 else -> error("Unexpected calendar API call: ${method.name}")
@@ -148,12 +148,13 @@ class CalendarRangeLoadingTest {
     private fun calendarTest(
         role: String = "administrador",
         viewMode: CalendarViewMode = CalendarViewMode.ThreeDays,
+        fullCalendar: Boolean = false,
         block: suspend TestScope.(FakeApi, CalendarScreenViewModel) -> Unit,
     ) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()
         try {
-            val api = FakeApi()
+            val api = FakeApi(fullCalendar)
             val session = Session(partnerId = 7, employeeId = 1, partnerName = "Estética",
                 employeeName = "Ana", employeeRole = role, token = "token")
             val repository = SessionRepository(object : SessionDao {
@@ -499,15 +500,36 @@ class CalendarRangeLoadingTest {
     }
 
     @Test
-    fun employeeOnlySeesOwnScheduleAcrossBothViews() = calendarTest(role = "empleado") { api, model ->
-        assertEquals(listOf(1), model.state.value.employeeSchedules.map { it.id })
-        assertTrue(model.state.value.events.all { it.employeeId == 1 })
+    fun employeeUsesServerCalendarVisibilityButCanOnlyEditOwnSchedule() = calendarTest(role = "empleado") { api, model ->
+        assertEquals(listOf(1, 2), model.state.value.employeeSchedules.map { it.id })
+        assertTrue(model.canEditCalendar(1))
+        assertFalse(model.canEditCalendar(2))
+        model.moveAppointment(model.state.value.events.first { it.employeeId == 2 }, 13 * 60)
+        runCurrent()
+        assertTrue(api.moves.isEmpty())
         model.onViewModeSelected(CalendarViewMode.Day)
         runCurrent()
         api.requests.last().succeed()
         runCurrent()
-        assertEquals(listOf(1), model.state.value.employeeSchedules.map { it.id })
-        assertTrue(model.state.value.events.all { it.employeeId == 1 })
+        assertEquals(listOf(1, 2), model.state.value.employeeSchedules.map { it.id })
+        assertFalse(model.canEditCalendar(2))
+    }
+
+    @Test
+    fun fullCalendarEmployeeCanEditAndMoveCoworkersAndSelectAllEmployees() = calendarTest(role = "empleado", fullCalendar = true) { api, model ->
+        assertTrue(model.canEditCalendar(2))
+        assertEquals(listOf(1, 2), model.state.value.employees.map { it.id })
+        model.showNewAppointmentDialog(employeeId = 2)
+        assertTrue(model.state.value.isAppointmentDialogDisplayed)
+        model.hideAppointmentDialog()
+        model.moveAppointment(model.state.value.events.first { it.employeeId == 2 }, 13 * 60)
+        runCurrent()
+        assertEquals(2, api.moves.single().body.employeeId)
+        api.moves.single().succeed()
+        runCurrent()
+        model.loadCalendarBlockEmployees()
+        runCurrent()
+        assertEquals(listOf(1, 2), model.state.value.calendarBlockEmployees.map { it.id })
     }
 
     @Test

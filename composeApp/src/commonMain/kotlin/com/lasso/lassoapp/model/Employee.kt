@@ -1,7 +1,5 @@
 package com.lasso.lassoapp.model
 
-import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -37,11 +35,16 @@ data class Employee(
     val isDisplayedOnCalendar: Boolean = true,
 
     @SerialName("can_see_sales")
-    val canSeeSales: Boolean = false
+    val canSeeSales: Boolean = false,
+
+    @SerialName("can_view_full_calendar")
+    val canViewFullCalendar: Boolean = false,
+
+    @SerialName("allow_overlapping_appointments")
+    val allowOverlappingAppointments: Boolean = false
 )
 
 @Serializable
-@OptIn(ExperimentalSerializationApi::class)
 data class EmployeeRegistrationRequest(
     val name: String,
     val email: String,
@@ -52,24 +55,25 @@ data class EmployeeRegistrationRequest(
     val partnerId: Int? = null,
 
     @SerialName("product_commission_percentage")
-    @EncodeDefault
-    val productCommissionPercentage: String = "0",
+    val productCommissionPercentage: String,
 
     @SerialName("service_commission_percentage")
-    @EncodeDefault
-    val serviceCommissionPercentage: String = "0",
+    val serviceCommissionPercentage: String,
 
     @SerialName("calendar_color")
-    @EncodeDefault
-    val calendarColor: String? = null,
+    val calendarColor: String?,
 
     @SerialName("is_displayed_on_calendar")
-    @EncodeDefault
-    val isDisplayedOnCalendar: Boolean = true,
+    val isDisplayedOnCalendar: Boolean,
 
     @SerialName("can_see_sales")
-    @EncodeDefault
-    val canSeeSales: Boolean = false
+    val canSeeSales: Boolean,
+
+    @SerialName("can_view_full_calendar")
+    val canViewFullCalendar: Boolean,
+
+    @SerialName("allow_overlapping_appointments")
+    val allowOverlappingAppointments: Boolean
 )
 
 @Serializable

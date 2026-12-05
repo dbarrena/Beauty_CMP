@@ -75,6 +75,10 @@ fun EmployeeConfigurationFields(
     onDisplayedOnCalendarChange: (Boolean) -> Unit,
     canSeeSales: Boolean,
     onCanSeeSalesChange: (Boolean) -> Unit,
+    canViewFullCalendar: Boolean,
+    onCanViewFullCalendarChange: (Boolean) -> Unit,
+    allowOverlappingAppointments: Boolean,
+    onAllowOverlappingAppointmentsChange: (Boolean) -> Unit,
     enabled: Boolean = true
 ) {
     var showColorPicker by remember { mutableStateOf(false) }
@@ -99,6 +103,8 @@ fun EmployeeConfigurationFields(
         }
         ConfigurationSwitch("Mostrar en calendario", isDisplayedOnCalendar, enabled, onDisplayedOnCalendarChange)
         ConfigurationSwitch("Puede ver ventas", canSeeSales, enabled, onCanSeeSalesChange)
+        ConfigurationSwitch("Puede ver y modificar el calendario completo", canViewFullCalendar, enabled, onCanViewFullCalendarChange)
+        ConfigurationSwitch("Permitir citas empalmadas", allowOverlappingAppointments, enabled, onAllowOverlappingAppointmentsChange)
     }
     if (showColorPicker && enabled) {
         EmployeeCalendarColorDialog(

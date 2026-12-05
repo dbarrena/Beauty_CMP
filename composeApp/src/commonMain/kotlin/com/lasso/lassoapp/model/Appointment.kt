@@ -39,6 +39,7 @@ data class AppointmentCalendarResponse(
     val startEpoch: Long,
     val endEpoch: Long,
     val employees: List<EmployeeAppointmentSchedule> = emptyList(),
+    val canManageFullCalendar: Boolean = false,
 )
 
 @Serializable

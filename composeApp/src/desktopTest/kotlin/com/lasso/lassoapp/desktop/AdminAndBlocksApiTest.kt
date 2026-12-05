@@ -81,7 +81,8 @@ class AdminAndBlocksApiTest {
             assertEquals(JsonNull, partnerBody["license_expiry"])
             assertEquals(JsonPrimitive("premium"), partnerBody["license_type"])
             assertEquals(listOf(employee), api.getAdminEmployees(7))
-            val employeeInput = AdminEmployeeInput("Ana", employee.email, "empleado", false, false, true)
+            val employeeInput = AdminEmployeeInput("Ana", employee.email, "empleado", false, false, true,
+                canViewFullCalendar = false, allowOverlappingAppointments = false)
             api.saveAdminEmployee(7, null, employeeInput.copy(password = "password123"))
             assertEquals("POST", requests.last().method)
             assertEquals("/lasso/api/admin/partners/7/employees", requests.last().path)
@@ -89,6 +90,8 @@ class AdminAndBlocksApiTest {
             assertEquals("PATCH", requests.last().method)
             assertEquals("/lasso/api/admin/partners/7/employees/8", requests.last().path)
             assertFalse(Json.parseToJsonElement(requests.last().body).jsonObject.containsKey("password"))
+            assertEquals(JsonPrimitive(false), Json.parseToJsonElement(requests.last().body).jsonObject["can_view_full_calendar"])
+            assertEquals(JsonPrimitive(false), Json.parseToJsonElement(requests.last().body).jsonObject["allow_overlapping_appointments"])
             assertEquals("Comida", api.getAppointmentCalendar(0, 300).employees.single().blockedHours.single().title)
             api.createCalendarBlock(CalendarBlockWriteRequest(8, 100, 200, title = "Comida"))
             assertEquals("POST", requests.last().method)

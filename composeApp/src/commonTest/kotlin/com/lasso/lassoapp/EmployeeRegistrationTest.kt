@@ -15,25 +15,36 @@ import kotlin.test.assertFalse
 class EmployeeRegistrationTest {
     @Test
     fun defaultConfigurationIsIncludedInRegistrationJson() {
-        val request = EmployeeRegistrationRequest("Ana", "ana@example.com", "123456", "empleado")
+        val request = EmployeeRegistrationRequest(
+            "Ana", "ana@example.com", "123456", "empleado",
+            productCommissionPercentage = "0", serviceCommissionPercentage = "0",
+            calendarColor = null, isDisplayedOnCalendar = true, canSeeSales = false,
+            canViewFullCalendar = false, allowOverlappingAppointments = false
+        )
         val body = Json.parseToJsonElement(Json.encodeToString(request)).jsonObject
 
         assertEquals(JsonNull, body["calendar_color"])
         assertEquals("true", body["is_displayed_on_calendar"]?.jsonPrimitive?.content)
         assertEquals("false", body["can_see_sales"]?.jsonPrimitive?.content)
+        assertEquals("false", body["can_view_full_calendar"]?.jsonPrimitive?.content)
+        assertEquals("false", body["allow_overlapping_appointments"]?.jsonPrimitive?.content)
     }
 
     @Test
     fun customConfigurationIsIncludedInRegistrationJson() {
         val request = EmployeeRegistrationRequest(
             "Ana", "ana@example.com", "123456", "empleado",
-            calendarColor = "#00D1AD", isDisplayedOnCalendar = false, canSeeSales = true
+            productCommissionPercentage = "0", serviceCommissionPercentage = "0",
+            calendarColor = "#00D1AD", isDisplayedOnCalendar = false, canSeeSales = true,
+            canViewFullCalendar = true, allowOverlappingAppointments = true
         )
         val body = Json.parseToJsonElement(Json.encodeToString(request)).jsonObject
 
         assertEquals("#00D1AD", body["calendar_color"]?.jsonPrimitive?.content)
         assertEquals("false", body["is_displayed_on_calendar"]?.jsonPrimitive?.content)
         assertEquals("true", body["can_see_sales"]?.jsonPrimitive?.content)
+        assertEquals("true", body["can_view_full_calendar"]?.jsonPrimitive?.content)
+        assertEquals("true", body["allow_overlapping_appointments"]?.jsonPrimitive?.content)
     }
 
     @Test
@@ -43,6 +54,8 @@ class EmployeeRegistrationTest {
         assertEquals(null, employee.calendarColor)
         assertEquals(true, employee.isDisplayedOnCalendar)
         assertEquals(false, employee.canSeeSales)
+        assertEquals(false, employee.canViewFullCalendar)
+        assertEquals(false, employee.allowOverlappingAppointments)
 
         val configured = Json.decodeFromString<Employee>(legacy.dropLast(1) +
             ""","calendar_color":"#FF7A5F","is_displayed_on_calendar":false,"can_see_sales":true}""")
@@ -53,7 +66,12 @@ class EmployeeRegistrationTest {
 
     @Test
     fun defaultCommissionsAreIncludedInRegistrationJson() {
-        val request = EmployeeRegistrationRequest("Ana", "ana@example.com", "123456", "empleado")
+        val request = EmployeeRegistrationRequest(
+            "Ana", "ana@example.com", "123456", "empleado",
+            productCommissionPercentage = "0", serviceCommissionPercentage = "0",
+            calendarColor = null, isDisplayedOnCalendar = true, canSeeSales = false,
+            canViewFullCalendar = false, allowOverlappingAppointments = false
+        )
         val body = Json.parseToJsonElement(Json.encodeToString(request.copy(partnerId = null))).jsonObject
 
         assertEquals("0", body["product_commission_percentage"]?.jsonPrimitive?.content)
@@ -65,7 +83,9 @@ class EmployeeRegistrationTest {
     fun customCommissionsArePreservedInRegistrationJson() {
         val request = EmployeeRegistrationRequest(
             "Ana", "ana@example.com", "123456", "empleado",
-            productCommissionPercentage = "10", serviceCommissionPercentage = "12.5"
+            productCommissionPercentage = "10", serviceCommissionPercentage = "12.5",
+            calendarColor = null, isDisplayedOnCalendar = true, canSeeSales = false,
+            canViewFullCalendar = false, allowOverlappingAppointments = false
         )
         val body = Json.parseToJsonElement(Json.encodeToString(request)).jsonObject
 

@@ -1,5 +1,8 @@
 package com.lasso.lassoapp.screens.calendar
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
 
 import androidx.compose.runtime.Composable
@@ -47,7 +50,31 @@ internal fun CalendarDialogs(
         )
     }
 
-    if (state.isAppointmentDialogDisplayed) {
+    if (state.isAppointmentDialogDisplayed && state.selectedAppointment != null &&
+        !viewModel.canEditCalendar(state.selectedAppointmentEmployeeId)
+    ) {
+        val appointment = state.selectedAppointment
+        AlertDialog(
+            onDismissRequest = viewModel::hideAppointmentDialog,
+            title = { Text(appointment.client?.name ?: "Cita") },
+            text = {
+                Text(
+                    listOfNotNull(
+                        state.employeeSchedules.firstOrNull { it.id == state.selectedAppointmentEmployeeId }?.name,
+                        appointment.services.joinToString(", ") { it.name },
+                        state.events.firstOrNull { it.appointmentId == appointment.id }
+                            ?.let { "${it.start} – ${it.end}" },
+                        appointment.notes
+                    ).joinToString("\n")
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::hideAppointmentDialog) {
+                    Text("Cerrar")
+                }
+            }
+        )
+    } else if (state.isAppointmentDialogDisplayed) {
         AppointmentDialog(
             appointment = state.selectedAppointment,
             appointmentEmployeeId = state.selectedAppointmentEmployeeId,

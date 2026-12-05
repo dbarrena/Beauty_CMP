@@ -105,7 +105,8 @@ class AdminTest {
         val json = Json.encodeToString(input)
         assertTrue(json.contains("\"license_expiry\":null"))
         assertTrue(json.contains("\"phone\":null"))
-        assertFalse(Json.encodeToString(AdminEmployeeInput("Ana", "ana@example.com", "empleado", false, false, true)).contains("password"))
+        assertFalse(Json.encodeToString(AdminEmployeeInput("Ana", "ana@example.com", "empleado", false, false, true,
+            canViewFullCalendar = false, allowOverlappingAppointments = false)).contains("password"))
     }
     @Test fun membershipsMatchExistingTrialAndPremiumValues() {
         assertEquals(listOf("trial", "premium"), adminMembershipTypes)

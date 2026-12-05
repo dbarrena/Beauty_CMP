@@ -42,6 +42,8 @@ private data class EmployeeEditRequest(
     @SerialName("calendar_color") val calendarColor: String?,
     @SerialName("is_displayed_on_calendar") val isDisplayedOnCalendar: Boolean,
     @SerialName("can_see_sales") val canSeeSales: Boolean,
+    @SerialName("can_view_full_calendar") val canViewFullCalendar: Boolean,
+    @SerialName("allow_overlapping_appointments") val allowOverlappingAppointments: Boolean,
 )
 
 internal class KtorEmployeesApi(private val client: HttpClient) : EmployeesApi {
@@ -85,6 +87,8 @@ internal class KtorEmployeesApi(private val client: HttpClient) : EmployeesApi {
                     calendarColor = employee.calendarColor,
                     isDisplayedOnCalendar = employee.isDisplayedOnCalendar,
                     canSeeSales = employee.canSeeSales,
+                    canViewFullCalendar = employee.canViewFullCalendar,
+                    allowOverlappingAppointments = employee.allowOverlappingAppointments,
                 ),
             )
         }.bodyOrThrow()

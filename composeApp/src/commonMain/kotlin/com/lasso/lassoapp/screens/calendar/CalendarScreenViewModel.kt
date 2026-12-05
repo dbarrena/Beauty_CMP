@@ -76,14 +76,23 @@ class CalendarScreenViewModel(
     private fun loadAdjacentRange(direction: CalendarRangeDirection) {
         val current = _state.value
         if (current.isLoading || current.isSavingAppointment || current.isDeleting) return
-        loadEvents(current.selectedDate.plus(direction.dayOffset(current.viewMode.dayCount), DateTimeUnit.DAY), rangeDirection = direction)
+        loadEvents(
+            current.selectedDate.plus(
+                direction.dayOffset(current.viewMode.dayCount),
+                DateTimeUnit.DAY
+            ), rangeDirection = direction
+        )
     }
+
+    fun canEditCalendar(employeeId: Int?): Boolean =
+        _state.value.canManageFullCalendar || employeeId == _state.value.currentEmployeeId
 
     fun showNewAppointmentDialog(
         employeeId: Int? = null,
         date: LocalDate = _state.value.selectedDate,
         startMinutes: Int? = null,
     ) {
+        if (employeeId != null && !canEditCalendar(employeeId)) return
         _state.value = _state.value.copy(
             isAppointmentDialogDisplayed = true,
             selectedAppointment = null,
@@ -102,31 +111,51 @@ class CalendarScreenViewModel(
 
     fun showCalendarBlockDialog(blockId: Int? = null) {
         if (_state.value.isCalendarBlockDialogDisplayed || _state.value.isSavingCalendarBlock) return
-        val block = blockId?.let { id -> _state.value.employeeSchedules.flatMap { it.blockedHours }.firstOrNull { it.id == id } }
-        if (blockId != null && block == null) return
-        _state.value = _state.value.copy(isCalendarBlockDialogDisplayed = true, calendarBlockError = null, selectedCalendarBlock = block)
+        val block = blockId?.let { id ->
+            _state.value.employeeSchedules.flatMap { it.blockedHours }.firstOrNull { it.id == id }
+        }
+        if (blockId != null && (block == null || !canEditCalendar(block.employeeId))) return
+        _state.value = _state.value.copy(
+            isCalendarBlockDialogDisplayed = true,
+            calendarBlockError = null,
+            selectedCalendarBlock = block
+        )
         loadCalendarBlockEmployees()
     }
 
     fun hideCalendarBlockDialog() {
         if (_state.value.isSavingCalendarBlock || _state.value.isDeletingCalendarBlock) return
-        _state.value = _state.value.copy(isCalendarBlockDialogDisplayed = false, calendarBlockError = null, selectedCalendarBlock = null)
+        _state.value = _state.value.copy(
+            isCalendarBlockDialogDisplayed = false,
+            calendarBlockError = null,
+            selectedCalendarBlock = null
+        )
     }
 
     fun loadCalendarBlockEmployees() {
         if (_state.value.isLoadingCalendarBlockEmployees || _state.value.isSavingCalendarBlock) return
-        _state.value = _state.value.copy(isLoadingCalendarBlockEmployees = true, calendarBlockError = null)
+        _state.value =
+            _state.value.copy(isLoadingCalendarBlockEmployees = true, calendarBlockError = null)
         viewModelScope.launch {
             try {
-                val session = sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
-                val employees = lassoApi.getEmployees().filter { session.isAdmin || it.id == session.employeeId }
-                _state.value = _state.value.copy(isLoadingCalendarBlockEmployees = false,
-                    calendarBlockEmployees = employees.sortedBy(Employee::name))
+                val session =
+                    sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
+                val allEmployees = lassoApi.getEmployees()
+                val fullCalendar =
+                    session.isAdmin || allEmployees.firstOrNull { it.id == session.employeeId }?.canViewFullCalendar == true
+                val employees = allEmployees.filter { fullCalendar || it.id == session.employeeId }
+                _state.value = _state.value.copy(
+                    isLoadingCalendarBlockEmployees = false,
+                    calendarBlockEmployees = employees.sortedBy(Employee::name)
+                )
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                _state.value = _state.value.copy(isLoadingCalendarBlockEmployees = false,
-                    calendarBlockEmployees = emptyList(), calendarBlockError = exception.message ?: "No se pudieron cargar los empleados.")
+                _state.value = _state.value.copy(
+                    isLoadingCalendarBlockEmployees = false,
+                    calendarBlockEmployees = emptyList(),
+                    calendarBlockError = exception.message ?: "No se pudieron cargar los empleados."
+                )
             }
         }
     }
@@ -144,9 +173,11 @@ class CalendarScreenViewModel(
     private fun saveCalendarBlock(request: CalendarBlockWriteRequest, blockId: Int?) {
         val current = _state.value
         if (!current.isCalendarBlockDialogDisplayed || current.isSavingCalendarBlock || current.isDeletingCalendarBlock ||
-            current.isLoadingCalendarBlockEmployees) return
-        val error = request.validationError() ?: if (current.calendarBlockEmployees.none { it.id == request.employeeId })
-            "Selecciona un empleado disponible." else null
+            current.isLoadingCalendarBlockEmployees
+        ) return
+        val error = request.validationError()
+            ?: if (current.calendarBlockEmployees.none { it.id == request.employeeId })
+                "Selecciona un empleado disponible." else null
         if (error != null) {
             _state.value = current.copy(calendarBlockError = error)
             return
@@ -154,16 +185,24 @@ class CalendarScreenViewModel(
         _state.value = current.copy(isSavingCalendarBlock = true, calendarBlockError = null)
         viewModelScope.launch {
             try {
-                if (blockId == null) lassoApi.createCalendarBlock(request) else lassoApi.editCalendarBlock(blockId, request)
-                _state.value = _state.value.copy(isSavingCalendarBlock = false,
+                if (blockId == null) lassoApi.createCalendarBlock(request) else lassoApi.editCalendarBlock(
+                    blockId,
+                    request
+                )
+                _state.value = _state.value.copy(
+                    isSavingCalendarBlock = false,
                     isCalendarBlockDialogDisplayed = false, selectedCalendarBlock = null,
-                    calendarBlockNotice = if (blockId == null) "Bloqueo de calendario agregado." else "Bloqueo de calendario actualizado.")
+                    calendarBlockNotice = if (blockId == null) "Bloqueo de calendario agregado." else "Bloqueo de calendario actualizado."
+                )
                 loadEvents(_state.value.selectedDate)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                _state.value = _state.value.copy(isSavingCalendarBlock = false,
-                    calendarBlockError = exception.message ?: "No se pudo guardar el bloqueo de calendario.")
+                _state.value = _state.value.copy(
+                    isSavingCalendarBlock = false,
+                    calendarBlockError = exception.message
+                        ?: "No se pudo guardar el bloqueo de calendario."
+                )
             }
         }
     }
@@ -180,15 +219,20 @@ class CalendarScreenViewModel(
         viewModelScope.launch {
             try {
                 lassoApi.deleteCalendarBlock(block.id)
-                _state.value = _state.value.copy(isDeletingCalendarBlock = false,
+                _state.value = _state.value.copy(
+                    isDeletingCalendarBlock = false,
                     isCalendarBlockDialogDisplayed = false, selectedCalendarBlock = null,
-                    calendarBlockNotice = "Bloqueo de calendario eliminado.")
+                    calendarBlockNotice = "Bloqueo de calendario eliminado."
+                )
                 loadEvents(_state.value.selectedDate)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                _state.value = _state.value.copy(isDeletingCalendarBlock = false,
-                    calendarBlockError = exception.message ?: "No se pudo eliminar el bloqueo de calendario.")
+                _state.value = _state.value.copy(
+                    isDeletingCalendarBlock = false,
+                    calendarBlockError = exception.message
+                        ?: "No se pudo eliminar el bloqueo de calendario."
+                )
             }
         }
     }
@@ -278,13 +322,18 @@ class CalendarScreenViewModel(
 
     fun moveAppointment(event: Event, startMinutes: Int) {
         val current = _state.value
-        if (current.isSavingAppointment || current.isDeleting || current.isLoading || !event.canDragAppointment()) return
+        if (current.isSavingAppointment || current.isDeleting || current.isLoading || !event.canDragAppointment() || !canEditCalendar(
+                event.employeeId
+            )
+        ) return
         val schedule = current.employeeSchedules.firstOrNull { it.id == event.employeeId } ?: return
-        val appointment = schedule.appointments.firstOrNull { it.id == event.appointmentId } ?: return
+        val appointment =
+            schedule.appointments.firstOrNull { it.id == event.appointmentId } ?: return
         val original = current.events.firstOrNull { it.appointmentId == appointment.id } ?: return
         val duration = ((appointment.endsAt - appointment.startsAt) / 60_000).toInt()
         if (duration !in 1..1125 || startMinutes % 15 != 0 ||
-            startMinutes < 5 * 60 || startMinutes + duration > 23 * 60 + 45) return
+            startMinutes < 5 * 60 || startMinutes + duration > 23 * 60 + 45
+        ) return
         val moved = original.atStartMinutes(startMinutes, timeZone)
         val startsAt = moved.start.toInstant(timeZone).toEpochMilliseconds()
         val endsAt = startsAt + appointment.endsAt - appointment.startsAt
@@ -306,21 +355,38 @@ class CalendarScreenViewModel(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                updateAppointmentTimes(schedule.id, appointment.id, appointment.startsAt, appointment.endsAt)
-                _state.value = _state.value.copy(isSavingAppointment = false,
-                    error = exception.message ?: "No se pudo cambiar el horario de la cita")
+                updateAppointmentTimes(
+                    schedule.id,
+                    appointment.id,
+                    appointment.startsAt,
+                    appointment.endsAt
+                )
+                _state.value = _state.value.copy(
+                    isSavingAppointment = false,
+                    error = exception.message ?: "No se pudo cambiar el horario de la cita"
+                )
             }
         }
     }
 
-    private fun updateAppointmentTimes(employeeId: Int, appointmentId: Int, startsAt: Long, endsAt: Long) {
+    private fun updateAppointmentTimes(
+        employeeId: Int,
+        appointmentId: Int,
+        startsAt: Long,
+        endsAt: Long
+    ) {
         val schedules = _state.value.employeeSchedules.map { employee ->
             if (employee.id != employeeId) employee else employee.copy(appointments = employee.appointments.map {
                 if (it.id == appointmentId) it.copy(startsAt = startsAt, endsAt = endsAt) else it
             })
         }
-        _state.value = _state.value.copy(employeeSchedules = schedules,
-            events = appointmentDayRange(_state.value.selectedDate, timeZone, _state.value.viewMode.dayCount).let {
+        _state.value = _state.value.copy(
+            employeeSchedules = schedules,
+            events = appointmentDayRange(
+                _state.value.selectedDate,
+                timeZone,
+                _state.value.viewMode.dayCount
+            ).let {
                 AppointmentCalendarResponse(it.first, it.second, schedules).toEvents(timeZone)
             })
     }
@@ -393,11 +459,11 @@ class CalendarScreenViewModel(
         loadJob = viewModelScope.launch {
             val range = appointmentDayRange(date, timeZone, viewMode.dayCount)
             try {
-                val session = sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
+                val session =
+                    sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
                 val calendar = lassoApi.getAppointmentCalendar(range.first, range.second)
-                val response = calendar.copy(employees = calendar.employees.filter {
-                    session.isAdmin || it.id == session.employeeId
-                })
+                // Calendar visibility is authorized by the server using the current permission.
+                val response = calendar
                 if (_state.value.selectedDate != originalDate || _state.value.viewMode != viewMode) return@launch
                 _state.value = _state.value.copy(
                     isLoading = false,
@@ -407,6 +473,8 @@ class CalendarScreenViewModel(
                     hasLoadedCalendar = true,
                     calendarLoadRevision = _state.value.calendarLoadRevision + 1,
                     calendarLoadDirection = rangeDirection,
+                    canManageFullCalendar = session.isAdmin || response.canManageFullCalendar,
+                    currentEmployeeId = session.employeeId,
                     employeeSchedules = response.employees,
                     events = response.toEvents(timeZone),
                     error = null,
@@ -431,8 +499,12 @@ class CalendarScreenViewModel(
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoadingOptions = true, optionsError = null)
             try {
-                val session = sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
-                val employees = lassoApi.getEmployees().filter { session.isAdmin || it.id == session.employeeId }
+                val session =
+                    sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
+                val allEmployees = lassoApi.getEmployees()
+                val fullCalendar =
+                    session.isAdmin || allEmployees.firstOrNull { it.id == session.employeeId }?.canViewFullCalendar == true
+                val employees = allEmployees.filter { fullCalendar || it.id == session.employeeId }
                 val services = lassoApi.getServices()
                 _state.value = _state.value.copy(
                     isLoadingOptions = false,
@@ -444,7 +516,8 @@ class CalendarScreenViewModel(
             } catch (exception: Exception) {
                 _state.value = _state.value.copy(
                     isLoadingOptions = false,
-                    optionsError = exception.message ?: "No se pudieron cargar los datos de la cita",
+                    optionsError = exception.message
+                        ?: "No se pudieron cargar los datos de la cita",
                 )
             }
         }
@@ -452,6 +525,8 @@ class CalendarScreenViewModel(
 }
 
 data class CalendarScreenState(
+    val canManageFullCalendar: Boolean = false,
+    val currentEmployeeId: Int? = null,
     val isLoading: Boolean = false,
     val hasLoadedCalendar: Boolean = false,
     val calendarLoadRevision: Int = 0,
@@ -511,7 +586,8 @@ fun AppointmentCalendarResponse.toEvents(timeZone: TimeZone): List<Event> {
                 appointmentId = appointment.id,
                 name = appointment.client?.name?.takeIf { it.isNotBlank() },
                 color = calendarColorOrPrimary(employee.calendarColor),
-                start = Instant.fromEpochMilliseconds(appointment.startsAt).toLocalDateTime(timeZone),
+                start = Instant.fromEpochMilliseconds(appointment.startsAt)
+                    .toLocalDateTime(timeZone),
                 end = Instant.fromEpochMilliseconds(appointment.endsAt).toLocalDateTime(timeZone),
                 description = appointment.services.map { it.name.trim() }.filter { it.isNotBlank() }
                     .joinToString(", ").takeIf { it.isNotBlank() },

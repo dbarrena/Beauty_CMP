@@ -68,6 +68,8 @@ fun NewEmployeeDialog(
     var calendarColor by remember { mutableStateOf<String?>(null) }
     var isDisplayedOnCalendar by remember { mutableStateOf(true) }
     var canSeeSales by remember { mutableStateOf(false) }
+    var canViewFullCalendar by remember() { mutableStateOf(false) }
+    var allowOverlappingAppointments by remember() { mutableStateOf(false) }
 
     Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
         Card(
@@ -213,6 +215,10 @@ fun NewEmployeeDialog(
                         onDisplayedOnCalendarChange = { isDisplayedOnCalendar = it },
                         canSeeSales = canSeeSales,
                         onCanSeeSalesChange = { canSeeSales = it },
+                        canViewFullCalendar = canViewFullCalendar,
+                        onCanViewFullCalendarChange = { canViewFullCalendar = it },
+                        allowOverlappingAppointments = allowOverlappingAppointments,
+                        onAllowOverlappingAppointmentsChange = { allowOverlappingAppointments = it },
                         enabled = !isLoading
                     )
                     Spacer(modifier = Modifier.height(32.dp))
@@ -229,7 +235,9 @@ fun NewEmployeeDialog(
                                 serviceCommissionPercentage = serviceCommission,
                                 calendarColor = calendarColor,
                                 isDisplayedOnCalendar = isDisplayedOnCalendar,
-                                canSeeSales = canSeeSales
+                                canSeeSales = canSeeSales,
+                                canViewFullCalendar = canViewFullCalendar,
+                                allowOverlappingAppointments = allowOverlappingAppointments
                             )
                             onRegister(request)
                         },

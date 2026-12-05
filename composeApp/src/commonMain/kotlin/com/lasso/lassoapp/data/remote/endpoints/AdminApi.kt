@@ -42,6 +42,8 @@ data class AdminEmployee(
     @SerialName("is_master") val isMaster: Boolean,
     @SerialName("can_see_sales") val canSeeSales: Boolean,
     @SerialName("is_displayed_on_calendar") val isDisplayedOnCalendar: Boolean,
+    @SerialName("can_view_full_calendar") val canViewFullCalendar: Boolean = false,
+    @SerialName("allow_overlapping_appointments") val allowOverlappingAppointments: Boolean = false,
 )
 
 @Serializable
@@ -49,6 +51,8 @@ data class AdminEmployeeInput(
     val name: String, val email: String, val role: String, val disabled: Boolean,
     @SerialName("can_see_sales") val canSeeSales: Boolean,
     @SerialName("is_displayed_on_calendar") val isDisplayedOnCalendar: Boolean,
+    @SerialName("can_view_full_calendar") val canViewFullCalendar: Boolean,
+    @SerialName("allow_overlapping_appointments") val allowOverlappingAppointments: Boolean,
     val password: String? = null,
 )
 

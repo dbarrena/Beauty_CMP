@@ -107,6 +107,7 @@ internal fun DesktopCalendarTimeline(
                                 onEmptySlotClick = { if (enabled) onEmptySlot(date, employee?.id ?: employees.singleOrNull()?.id, it) },
                                 modifier = Modifier.width(columnWidth).height(hourHeight * 18.75f).timelineDivider(),
                                 arrangeOverlaps = true, dragEnabled = enabled, dragAfterLongPress = false,
+                                canMoveAppointment = { state.canManageFullCalendar || it.employeeId == state.currentEmployeeId },
                                 scrollInternally = false, compactShortEvents = true,
                                 onDragChanged = { drag = it }, onAppointmentMoved = onMove,
                                 currentTimeMinutes = if (date == now.date) now.hour * 60 + now.minute else null,
