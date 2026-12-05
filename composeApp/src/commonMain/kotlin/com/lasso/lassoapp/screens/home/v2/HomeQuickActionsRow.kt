@@ -45,6 +45,7 @@ fun HomeQuickActionsRow(
     onCorteCaja: () -> Unit,
     onComisiones: () -> Unit,
     isAdmin: Boolean,
+    canViewSales: Boolean = isAdmin,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -75,7 +76,7 @@ fun HomeQuickActionsRow(
                 isPrimaryAction = true,
                 onClick = onNuevaVenta,
             )
-            QuickActionCell(
+            if (canViewSales) QuickActionCell(
                 label = "Ventas",
                 icon = Icons.AutoMirrored.Filled.TrendingUp,
                 containerColor = MaterialTheme.colorScheme.surface,

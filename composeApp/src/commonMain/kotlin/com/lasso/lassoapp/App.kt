@@ -23,6 +23,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -118,6 +124,20 @@ object CommissionsDestination
 @OptIn(ExperimentalMaterial3Api::class, InternalResourceApi::class)
 @Composable
 fun App() {
+    val viewModel = koinViewModel<AppViewModel>()
+    val state by viewModel.state.collectAsState()
+    key(state.isLoggedIn, state.session?.accessKey) {
+        val owner = remember { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
+        DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+        CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+            AppContent(viewModel)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, InternalResourceApi::class)
+@Composable
+private fun AppContent(viewModel: AppViewModel) {
     MaterialTheme(
         colorScheme = LightLassoColorScheme,
         typography = lassoTypography(),
@@ -131,7 +151,6 @@ fun App() {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentDestination = navBackStackEntry?.destination
 
-        val viewModel = koinViewModel<AppViewModel>()
         val state = viewModel.state.collectAsState()
 
         val showBottomNav = isRootDestination(currentDestination)
@@ -256,7 +275,7 @@ fun App() {
                             currentDestination?.hasRoute<ConfigurationDestination>() == true -> MainTab.Configuration
                             else -> MainTab.Home
                         }
-                        MainNavigationBar(selectedTab) { tab ->
+                        MainNavigationBar(selectedTab, canViewSales = state.value.session?.canViewSales == true) { tab ->
                             when (tab) {
                                 MainTab.Home -> navController.navigate(HomeDestination)
                                 MainTab.Calendar -> navController.navigate(CalendarDestination)
@@ -295,7 +314,6 @@ fun App() {
                     }
                     composable<SalesDestination> {
                         SalesScreenV2(
-                            isAdmin = state.value.isAdmin,
                             onBack = {
                                 navController.navigate(HomeDestination) {
                                     launchSingleTop = true

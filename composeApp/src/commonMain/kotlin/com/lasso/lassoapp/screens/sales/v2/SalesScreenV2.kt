@@ -1,5 +1,7 @@
 package com.lasso.lassoapp.screens.sales.v2
 
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -10,15 +12,23 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun SalesScreenV2(
-    isAdmin: Boolean,
     onBack: () -> Unit = {},
 ) {
     val viewModel = koinViewModel<SalesScreenViewModelV2>()
     val state by viewModel.state.collectAsState()
 
+    if (!state.permissionsLoaded) {
+        LinearProgressIndicator()
+        return
+    }
+    if (!state.canViewSales) {
+        Text("No tienes permiso para ver ventas.")
+        return
+    }
+
     SalesScreenContentV2(
         state = state,
-        isAdmin = isAdmin,
+        isAdmin = state.isAdmin,
         onBack = onBack,
         onReloadSales = viewModel::reloadSales,
         onClearSelectedSale = viewModel::clearSelectedSale,

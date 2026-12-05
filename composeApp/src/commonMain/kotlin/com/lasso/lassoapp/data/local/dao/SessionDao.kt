@@ -43,6 +43,21 @@ interface SessionDao {
         insert(active.copy(id = target.id))
     }
 
+    // Compare and write in one transaction: an old network response must not replace a newer login/branch.
+    @Transaction
+    suspend fun updateIfCurrent(expected: Session, updated: Session): Boolean {
+        if (getSession() != expected) return false
+        insert(updated)
+        return true
+    }
+
+    @Transaction
+    suspend fun removeIfCurrent(expected: Session): Boolean {
+        if (getSession() != expected) return false
+        deleteAll()
+        return true
+    }
+
     @Transaction
     suspend fun replaceSession(session: Session) {
         deleteAll()

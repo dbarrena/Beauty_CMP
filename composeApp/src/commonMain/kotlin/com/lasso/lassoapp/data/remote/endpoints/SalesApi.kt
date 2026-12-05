@@ -14,6 +14,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.parameter
+import kotlinx.datetime.TimeZone
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -35,7 +37,11 @@ interface SalesApi {
 internal class KtorSalesApi(private val client: HttpClient) : SalesApi {
     override suspend fun getSalesBetweenDates(start: Long, end: Long): List<SaleApiResponse> =
         recoverWith(emptyList()) {
-            client.get(SALES_URL + "sales-between?startEpoch=$start&endEpoch=$end").bodyOrThrow()
+            client.get(SALES_URL + "sales-between") {
+                parameter("startEpoch", start)
+                parameter("endEpoch", end)
+                parameter("timeZone", TimeZone.currentSystemDefault().id)
+            }.bodyOrThrow()
         }
 
     override suspend fun registerSale(sale: Sale): SaleApiResponse =
@@ -45,7 +51,9 @@ internal class KtorSalesApi(private val client: HttpClient) : SalesApi {
         }.bodyOrThrow()
 
     override suspend fun getSale(id: Int): SaleApiResponse? = recoverWith(null) {
-        client.get(SALES_URL + "get/$id").bodyOrThrow()
+        client.get(SALES_URL + "get/$id") {
+            parameter("timeZone", TimeZone.currentSystemDefault().id)
+        }.bodyOrThrow()
     }
 
     override suspend fun editSale(saleId: Int, request: SaleEditApiRequest): String =

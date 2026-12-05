@@ -3,6 +3,7 @@ package com.lasso.lassoapp.screens.sales.v2
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lasso.lassoapp.data.remote.LassoApi
+import com.lasso.lassoapp.data.local.session.SessionRepository
 import com.lasso.lassoapp.model.SaleApiResponse
 import com.lasso.lassoapp.screens.utils.toLocalDateTimeString
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,15 +35,26 @@ enum class SalesPeriodFilter {
  * ViewModel for [SalesScreenV2]: period presets (Hoy / semana / mes / personalizado),
  * aggregates-driven UI, list delete, and reload after detail edits.
  */
-class SalesScreenViewModelV2(private val lassoApi: LassoApi) : ViewModel() {
+class SalesScreenViewModelV2(
+    private val lassoApi: LassoApi,
+    private val sessionRepository: SessionRepository
+) : ViewModel() {
     private val _state = MutableStateFlow(SalesScreenStateV2())
     val state: StateFlow<SalesScreenStateV2> = _state.asStateFlow()
 
     init {
-        loadForPeriod(SalesPeriodFilter.Today)
+        viewModelScope.launch {
+            val session = sessionRepository.getSession()
+            _state.value = _state.value.copy(
+                permissionsLoaded = true, canViewSales = session?.canViewSales == true,
+                isAdmin = session?.isAdmin == true,
+            )
+            if (_state.value.canViewSales) loadForPeriod(SalesPeriodFilter.Today)
+        }
     }
 
     fun loadForPeriod(period: SalesPeriodFilter) {
+        if (!_state.value.canViewSales || (!_state.value.isAdmin && period != SalesPeriodFilter.Today)) return
         val clearCustomDates = period != SalesPeriodFilter.Custom
         _state.value = _state.value.copy(
             periodFilter = period,
@@ -60,7 +72,7 @@ class SalesScreenViewModelV2(private val lassoApi: LassoApi) : ViewModel() {
 
     @OptIn(ExperimentalTime::class)
     fun applyCustomDateRange(start: Long?, end: Long?) {
-        if (start == null || end == null) return
+        if (!_state.value.isAdmin || start == null || end == null) return
         _state.value = _state.value.copy(
             periodFilter = SalesPeriodFilter.Custom,
             selectedDateStart = start,
@@ -75,17 +87,10 @@ class SalesScreenViewModelV2(private val lassoApi: LassoApi) : ViewModel() {
         }
     }
 
-    fun reloadSales() {
-        viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
-            runCatching { fetchSalesForPeriod(_state.value.periodFilter) }
-                .onSuccess { applySalesResult(it) }
-                .onFailure { it.printStackTrace() }
-            _state.value = _state.value.copy(isLoading = false)
-        }
-    }
+    fun reloadSales() = loadForPeriod(_state.value.periodFilter)
 
     fun deleteSale(saleId: Int) {
+        if (!_state.value.isAdmin) return
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
             val message = lassoApi.deleteSale(saleId)
@@ -102,6 +107,7 @@ class SalesScreenViewModelV2(private val lassoApi: LassoApi) : ViewModel() {
     }
 
     fun setSelectedSale(sale: SaleApiResponse) {
+        if (!_state.value.isAdmin) return
         _state.value = _state.value.copy(selectedSale = sale)
     }
 
@@ -133,10 +139,12 @@ class SalesScreenViewModelV2(private val lassoApi: LassoApi) : ViewModel() {
                 val sunday = monday.plus(DatePeriod(days = 6))
                 fetchSalesForLocalRange(monday, sunday)
             }
+
             SalesPeriodFilter.ThisMonth -> {
                 val today = todayLocal()
                 fetchSalesForLocalRange(LocalDate(today.year, today.month, 1), today)
             }
+
             SalesPeriodFilter.Custom -> {
                 val start = _state.value.selectedDateStart
                 val end = _state.value.selectedDateEnd
@@ -162,7 +170,10 @@ class SalesScreenViewModelV2(private val lassoApi: LassoApi) : ViewModel() {
     }
 
     @OptIn(ExperimentalTime::class)
-    private suspend fun fetchSalesForLocalRange(start: LocalDate, endInclusive: LocalDate): List<SaleApiResponse> {
+    private suspend fun fetchSalesForLocalRange(
+        start: LocalDate,
+        endInclusive: LocalDate
+    ): List<SaleApiResponse> {
         val tz = TimeZone.currentSystemDefault()
         val startUtc = start.atStartOfDayIn(tz).toEpochMilliseconds()
         val endUtc = endInclusive
@@ -193,6 +204,9 @@ class SalesScreenViewModelV2(private val lassoApi: LassoApi) : ViewModel() {
 }
 
 data class SalesScreenStateV2(
+    val permissionsLoaded: Boolean = false,
+    val canViewSales: Boolean = false,
+    val isAdmin: Boolean = false,
     val total: Double = 0.0,
     val discounts: Double = 0.0,
     val sales: List<SaleApiResponse> = emptyList(),

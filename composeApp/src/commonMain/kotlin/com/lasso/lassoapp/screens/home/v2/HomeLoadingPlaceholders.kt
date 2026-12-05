@@ -29,7 +29,11 @@ import com.lasso.lassoapp.screens.utils.labelWidth
 import com.lasso.lassoapp.screens.utils.rememberLoadingShimmer
 
 @Composable
-internal fun HomeLoadingPlaceholders(isAdmin: Boolean, modifier: Modifier = Modifier) {
+internal fun HomeLoadingPlaceholders(
+    isAdmin: Boolean,
+    modifier: Modifier = Modifier,
+    canViewSales: Boolean = isAdmin
+) {
     val brush = rememberLoadingShimmer()
     val density = LocalDensity.current
     val titleHeight = with(density) { MaterialTheme.typography.headlineMedium.lineHeight.toDp() }
@@ -62,7 +66,7 @@ internal fun HomeLoadingPlaceholders(isAdmin: Boolean, modifier: Modifier = Modi
             // Icon, label spacing, text lines, and padding match the metric cards.
             val metricHeight = with(density) {
                 MaterialTheme.typography.bodyMedium.lineHeight.toDp() +
-                    MaterialTheme.typography.headlineMedium.lineHeight.toDp()
+                        MaterialTheme.typography.headlineMedium.lineHeight.toDp()
             } + 100.dp
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -81,18 +85,27 @@ internal fun HomeLoadingPlaceholders(isAdmin: Boolean, modifier: Modifier = Modi
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             HomeLoadingShape(
                 brush,
-                Modifier.width(labelWidth("Acciones rápidas", sectionTitleStyle)).height(sectionTitleHeight),
+                Modifier.width(labelWidth("Acciones rápidas", sectionTitleStyle))
+                    .height(sectionTitleHeight),
             )
             Spacer(Modifier.height(12.dp))
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val labels = listOf("Nueva venta", "Ventas", "Agendar") +
-                    if (isAdmin) listOf("Comisiones") else emptyList()
+                val labels =
+                    listOf("Nueva venta") + (if (canViewSales) listOf("Ventas") else emptyList()) + listOf(
+                        "Agendar"
+                    ) +
+                            if (isAdmin) listOf("Comisiones") else emptyList()
                 labels.forEach { label ->
-                    val cellWidth = maxOf(75.dp, labelWidth(label.split(' '), actionLabelStyle)) + 8.dp
-                    HomeLoadingShape(brush, Modifier.width(cellWidth).height(actionHeight), card = true)
+                    val cellWidth =
+                        maxOf(75.dp, labelWidth(label.split(' '), actionLabelStyle)) + 8.dp
+                    HomeLoadingShape(
+                        brush,
+                        Modifier.width(cellWidth).height(actionHeight),
+                        card = true
+                    )
                 }
             }
         }

@@ -70,7 +70,7 @@ val viewModelModule = module {
     factoryOf(::ConfigurationViewModel)
     factoryOf(::CommissionsViewModel)
     factoryOf(::HomeScreenViewModel)
-    factoryOf(::AppViewModel)
+    factory { AppViewModel(get<SessionRepository>(), get<LassoApi>()) }
     factoryOf(::LoginScreenViewModel)
     factoryOf(::RegisterScreenViewModel)
     factory { ProfileViewModel(get(), get()) }

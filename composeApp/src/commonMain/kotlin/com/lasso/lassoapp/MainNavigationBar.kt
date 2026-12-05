@@ -42,7 +42,12 @@ enum class MainTab(val label: String) {
 }
 
 @Composable
-fun MainNavigationBar(selectedTab: MainTab, onSelect: (MainTab) -> Unit) {
+fun MainNavigationBar(
+    selectedTab: MainTab,
+    canViewSales: Boolean = true,
+    onSelect: (MainTab) -> Unit
+) {
+    val tabs = MainTab.entries.filter { it != MainTab.Sales || canViewSales }
     val labelStyle = MaterialTheme.typography.labelMedium
     val density = LocalDensity.current
     val resolver = LocalFontFamilyResolver.current
@@ -79,16 +84,16 @@ fun MainNavigationBar(selectedTab: MainTab, onSelect: (MainTab) -> Unit) {
         ) {
             // Use the inset-adjusted width available to the actual items.
             BoxWithConstraints(Modifier.weight(1f)) {
-                val selectedWidth = selectedTabWidth(maxWidth.value, labelWidth.value).dp
+                val selectedWidth = selectedTabWidth(maxWidth.value, labelWidth.value, tabs.size).dp
                 Row {
-                    MainTab.entries.forEach { tab ->
+                    tabs.forEach { tab ->
                         val selected = tab == selectedTab
                         // Each inner Row retains Material's item behavior while the outer Row
                         // reserves label space and at least 48 dp for the other touch targets.
                         Row(
                             modifier =
                                 (if (selected) Modifier.width(selectedWidth)
-                                    else Modifier.weight(1f))
+                                else Modifier.weight(1f))
                                     .heightIn(min = itemHeight)
                         ) {
                             NavigationBarItem(
@@ -124,10 +129,14 @@ fun MainNavigationBar(selectedTab: MainTab, onSelect: (MainTab) -> Unit) {
     }
 }
 
-internal fun selectedTabWidth(available: Float, label: Float): Float {
-    val equal = available / MainTab.entries.size
+internal fun selectedTabWidth(
+    available: Float,
+    label: Float,
+    tabCount: Int = MainTab.entries.size
+): Float {
+    val equal = available / tabCount
     return maxOf(equal, label + 8f)
-        .coerceAtMost(maxOf(equal, available - 48f * (MainTab.entries.size - 1)))
+        .coerceAtMost(maxOf(equal, available - 48f * (tabCount - 1)))
 }
 
 @Composable

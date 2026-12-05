@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.lasso.lassoapp.data.local.session.SessionRepository
 import com.lasso.lassoapp.model.room.Session
+import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.screens.login.LoginScreen
 import com.lasso.lassoapp.ui.theme.*
 import kotlinx.coroutines.launch
@@ -32,12 +33,15 @@ import org.jetbrains.compose.resources.imageResource
 fun DesktopApp() {
     MaterialTheme(colorScheme = LightLassoColorScheme, typography = lassoTypography()) {
         val repository = koinInject<SessionRepository>()
+        val api = koinInject<LassoApi>()
+        val sessionRevision by repository.sessionChanges.collectAsState()
+        LaunchedEffect(repository) { repository.refreshPermissions(api) }
         val scope = rememberCoroutineScope()
         var ready by remember { mutableStateOf(false) }
         var session by remember { mutableStateOf<Session?>(null) }
         var sessionError by remember { mutableStateOf<String?>(null) }
         var attempt by remember { mutableIntStateOf(0) }
-        LaunchedEffect(attempt) {
+        LaunchedEffect(attempt, sessionRevision) {
             try {
                 session = repository.getSession()?.takeIf { it.token.isNotBlank() }
                 sessionError = null
@@ -56,8 +60,8 @@ fun DesktopApp() {
                         TextButton(onClick = { attempt++ }) { Text("Reintentar") }
                     }
                 }
-            } else key(session?.partnerId, session?.employeeId) {
-                // A fresh store on login/logout disposes all prior account state and pending jobs.
+            } else key(session?.accessKey) {
+                // Dispose cached screens and pending jobs when account access changes.
                 val owner = remember { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
                 DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
                 CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {

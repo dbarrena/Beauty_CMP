@@ -138,15 +138,10 @@ class CalendarScreenViewModel(
             _state.value.copy(isLoadingCalendarBlockEmployees = true, calendarBlockError = null)
         viewModelScope.launch {
             try {
-                val session =
-                    sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
-                val allEmployees = lassoApi.getEmployees()
-                val fullCalendar =
-                    session.isAdmin || allEmployees.firstOrNull { it.id == session.employeeId }?.canViewFullCalendar == true
-                val employees = allEmployees.filter { fullCalendar || it.id == session.employeeId }
+                val employees = loadEditableEmployees()
                 _state.value = _state.value.copy(
                     isLoadingCalendarBlockEmployees = false,
-                    calendarBlockEmployees = employees.sortedBy(Employee::name)
+                    calendarBlockEmployees = employees
                 )
             } catch (exception: CancellationException) {
                 throw exception
@@ -461,9 +456,8 @@ class CalendarScreenViewModel(
             try {
                 val session =
                     sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
-                val calendar = lassoApi.getAppointmentCalendar(range.first, range.second)
-                // Calendar visibility is authorized by the server using the current permission.
-                val response = calendar
+                // The server still scopes the returned calendar data; UI access comes from the refreshed session.
+                val response = lassoApi.getAppointmentCalendar(range.first, range.second)
                 if (_state.value.selectedDate != originalDate || _state.value.viewMode != viewMode) return@launch
                 _state.value = _state.value.copy(
                     isLoading = false,
@@ -473,7 +467,7 @@ class CalendarScreenViewModel(
                     hasLoadedCalendar = true,
                     calendarLoadRevision = _state.value.calendarLoadRevision + 1,
                     calendarLoadDirection = rangeDirection,
-                    canManageFullCalendar = session.isAdmin || response.canManageFullCalendar,
+                    canManageFullCalendar = session.canManageFullCalendar,
                     currentEmployeeId = session.employeeId,
                     employeeSchedules = response.employees,
                     events = response.toEvents(timeZone),
@@ -495,20 +489,22 @@ class CalendarScreenViewModel(
         }
     }
 
+    private suspend fun loadEditableEmployees(): List<Employee> {
+        val session = sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
+        return lassoApi.getEmployees()
+            .filter { session.canManageFullCalendar || it.id == session.employeeId }
+            .sortedBy(Employee::name)
+    }
+
     private fun loadAppointmentOptions() {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoadingOptions = true, optionsError = null)
             try {
-                val session =
-                    sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
-                val allEmployees = lassoApi.getEmployees()
-                val fullCalendar =
-                    session.isAdmin || allEmployees.firstOrNull { it.id == session.employeeId }?.canViewFullCalendar == true
-                val employees = allEmployees.filter { fullCalendar || it.id == session.employeeId }
+                val employees = loadEditableEmployees()
                 val services = lassoApi.getServices()
                 _state.value = _state.value.copy(
                     isLoadingOptions = false,
-                    employees = employees.sortedBy(Employee::name),
+                    employees = employees,
                     services = services.sortedBy(Service::name),
                 )
             } catch (exception: CancellationException) {

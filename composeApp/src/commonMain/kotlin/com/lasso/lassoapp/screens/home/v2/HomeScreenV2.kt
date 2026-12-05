@@ -46,7 +46,10 @@ fun HomeScreenV2(
         color = MaterialTheme.colorScheme.background,
     ) {
         if (state.value.isLoading) {
-            HomeLoadingPlaceholders(isAdmin = state.value.isAdmin)
+            HomeLoadingPlaceholders(
+                isAdmin = state.value.isAdmin,
+                canViewSales = state.value.canViewSales
+            )
         } else {
             Column(
                 modifier =
@@ -75,6 +78,7 @@ fun HomeScreenV2(
                     onCorteCaja = onNavigateToCashClosure,
                     onComisiones = onNavigateToCommissions,
                     isAdmin = state.value.isAdmin,
+                    canViewSales = state.value.canViewSales,
                 )
                 // Disabling this to avoid complexity on the home endpoint,
                 // will include this chart on reports screen eventually...
@@ -100,16 +104,31 @@ fun HomeScreenV2(
 }
 
 @Composable
-private fun HomeAgendaAppointmentEditor(appointment: HomeAppointment, onOpenPos: ((AppointmentPosDraft) -> Unit)?, onClose: () -> Unit) {
+private fun HomeAgendaAppointmentEditor(
+    appointment: HomeAppointment,
+    onOpenPos: ((AppointmentPosDraft) -> Unit)?,
+    onClose: () -> Unit
+) {
     val viewModel = koinViewModel<CalendarScreenViewModel>(key = "home-agenda-appointment")
     val state by viewModel.state.collectAsState()
     LaunchedEffect(appointment.id) {
-        viewModel.showEditAppointmentDialog(CalendarAppointment(
-            id = appointment.id, client = appointment.client, services = appointment.services,
-            startsAt = appointment.startsAt, endsAt = appointment.endsAt, notes = appointment.notes,
-        ), employeeId = appointment.employee.id)
+        viewModel.showEditAppointmentDialog(
+            CalendarAppointment(
+                id = appointment.id,
+                client = appointment.client,
+                services = appointment.services,
+                startsAt = appointment.startsAt,
+                endsAt = appointment.endsAt,
+                notes = appointment.notes,
+            ), employeeId = appointment.employee.id
+        )
         viewModel.state.first { !it.isAppointmentDialogDisplayed }
         onClose()
     }
-    CalendarDialogs(state, viewModel, selectedEmployeeId = appointment.employee.id, onOpenPos = onOpenPos)
+    CalendarDialogs(
+        state,
+        viewModel,
+        selectedEmployeeId = appointment.employee.id,
+        onOpenPos = onOpenPos
+    )
 }
