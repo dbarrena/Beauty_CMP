@@ -181,6 +181,43 @@ class DesktopCalendarTest {
         }
     }
 
+    @Test fun blockedSlotDragsIndependentlyAndClickStillEdits() {
+        var moved: Event? = null
+        var minutes: Int? = null
+        var edits = 0
+        var hourPixels = 0f
+        val event = Event(name = "Comida", color = Color.Gray, employeeId = 1, calendarBlockId = 50,
+            start = LocalDateTime(2026, 11, 7, 8, 0), end = LocalDateTime(2026, 11, 7, 9, 0))
+        val other = event.copy(name = "Descanso", calendarBlockId = 51,
+            start = LocalDateTime(2026, 11, 7, 10, 0), end = LocalDateTime(2026, 11, 7, 11, 0))
+        compose.setContent {
+            MaterialTheme {
+                hourPixels = with(LocalDensity.current) { 80.dp.toPx() }
+                CalendarEvents(80.dp, rememberScrollState(), listOf(event, other),
+                    modifier = Modifier.width(300.dp).height(600.dp), dragEnabled = true,
+                    dragAfterLongPress = false, onEditAppointment = { edits++ },
+                    onAppointmentMoved = { dropped, start -> moved = dropped; minutes = start })
+            }
+        }
+        compose.onNodeWithText("Comida").performMouseInput { click() }
+        compose.onNodeWithText("Comida").performMouseInput {
+            moveTo(center)
+            press()
+            moveBy(Offset(0f, hourPixels / 4), delayMillis = 100)
+            moveBy(Offset(0f, hourPixels / 4), delayMillis = 100)
+        }
+        compose.onAllNodes(isNotEnabled()).assertCountEquals(1)
+        compose.onNodeWithContentDescription("Descanso, 10:00 - 11:00").assertIsDisplayed()
+        compose.onNodeWithText("Comida").performMouseInput { release() }
+        compose.runOnIdle {
+            assertEquals(event, moved)
+            assertNotNull(minutes)
+            assertEquals(0, minutes!! % 15)
+            assertTrue(minutes!! > 480)
+            assertEquals(1, edits)
+        }
+    }
+
     @Test fun mouseDragSnapsWithoutLongPressAndClickStillEdits() {
         var moved: Int? = null
         var edits = 0

@@ -25,9 +25,9 @@ internal class CalendarBlockFormState(
     private val anchorDate = block?.startTime?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(timeZone).date } ?: initialDate
     var employeeId by mutableStateOf(block?.employeeId ?: initialEmployeeId)
     var title by mutableStateOf(block?.title.orEmpty())
-    var startDate by mutableStateOf(block?.startDate?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(timeZone).date })
+    var startDate by mutableStateOf(if (block == null) initialDate else block.startDate?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(timeZone).date })
         private set
-    var endDate by mutableStateOf(block?.endDate?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(timeZone).date })
+    var endDate by mutableStateOf(if (block == null) initialDate else block.endDate?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(timeZone).date })
         private set
     var startMinutes by mutableStateOf(block?.startTime?.minutesOfDay() ?: (10 * 60))
         private set

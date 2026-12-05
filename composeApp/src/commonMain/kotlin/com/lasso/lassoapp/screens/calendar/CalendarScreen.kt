@@ -89,7 +89,7 @@ fun CalendarScreen(
     var appointmentDrag by remember { mutableStateOf<CalendarAppointmentDrag?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val navigationEnabled = !state.isLoading && outgoingRange == null && appointmentDrag == null &&
-            !state.isSavingAppointment && !state.isDeleting
+            !state.isSavingAppointment && !state.isDeleting && !state.isSavingCalendarBlock && !state.isDeletingCalendarBlock
     val navigateRange: (CalendarRangeDirection, Boolean) -> Unit = { direction, fromDrag ->
         if (navigationEnabled) {
             outgoingRange = CalendarRangeSnapshot(
@@ -358,7 +358,7 @@ fun CalendarScreen(
                                     now = now,
                                     availableWidth = availableCalendarWidth,
                                     canMoveAppointment = { viewModel.canEditCalendar(it.employeeId) },
-                                    dragEnabled = !isRangeTransition && !state.isLoading && !state.isSavingAppointment && !state.isDeleting,
+                                    dragEnabled = !isRangeTransition && !state.isLoading && !state.isSavingAppointment && !state.isDeleting && !state.isSavingCalendarBlock && !state.isDeletingCalendarBlock,
                                     onDragChanged = { appointmentDrag = it },
                                     onAppointmentMoved = viewModel::moveAppointment,
                                     hourHeight = hourHeight,
@@ -419,7 +419,7 @@ fun CalendarScreen(
                                     selectedEmployeeId == null,
                                     currentTimeMinutes = if (state.selectedDate == now.date) now.hour * 60 + now.minute else null,
                                     canMoveAppointment = { viewModel.canEditCalendar(it.employeeId) },
-                                    dragEnabled = !isRangeTransition && !state.isLoading && !state.isSavingAppointment && !state.isDeleting,
+                                    dragEnabled = !isRangeTransition && !state.isLoading && !state.isSavingAppointment && !state.isDeleting && !state.isSavingCalendarBlock && !state.isDeletingCalendarBlock,
                                     onDragChanged = { appointmentDrag = it },
                                     onAppointmentMoved = viewModel::moveAppointment,
                                     onEditAppointment = viewModel::showEditAppointmentDialog,

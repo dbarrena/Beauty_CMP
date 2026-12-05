@@ -27,5 +27,5 @@ internal fun Event.atStartMinutes(startMinutes: Int, timeZone: TimeZone = TimeZo
     return copy(start = newStart, end = (newStart.toInstant(timeZone) + duration).toLocalDateTime(timeZone))
 }
 
-internal fun Event.canDragAppointment(): Boolean =
-    appointmentId != null && employeeId != null && minutesBetween(start, end) in 1..1125
+internal fun Event.canDragCalendarEvent(): Boolean =
+    (appointmentId != null || calendarBlockId != null) && employeeId != null && minutesBetween(start, end) in 1..1125

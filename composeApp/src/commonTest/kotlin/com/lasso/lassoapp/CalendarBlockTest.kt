@@ -45,14 +45,14 @@ class CalendarBlockTest {
         assertNotNull(request.copy(title = " ").validationError())
     }
     @Test
-    fun formBuildsEpochMillisecondsAndLeavesDateBoundsEmpty() {
+    fun formBuildsEpochMillisecondsAndDefaultsBothDateBoundsToInitialDay() {
         val form = CalendarBlockFormState(LocalDate(2026, 11, 7), 1)
         val request = form.toRequest(TimeZone.UTC)
         assertEquals(1, request.employeeId)
         assertEquals(Instant.parse("2026-11-07T10:00:00Z").toEpochMilliseconds(), request.startTime)
         assertEquals(Instant.parse("2026-11-07T11:00:00Z").toEpochMilliseconds(), request.endTime)
-        assertNull(request.startDate)
-        assertNull(request.endDate)
+        assertEquals(Instant.parse("2026-11-07T00:00:00Z").toEpochMilliseconds(), request.startDate)
+        assertEquals(request.startDate, request.endDate)
         assertNull(request.validationError())
     }
 
@@ -60,8 +60,8 @@ class CalendarBlockTest {
     fun lateNightStartCarriesSuggestedEndToFollowingDay() {
         val form = CalendarBlockFormState(LocalDate(2026, 11, 7), 1)
         form.selectStartMinutes(23 * 60 + 45)
-        assertNull(form.startDate)
-        assertNull(form.endDate)
+        assertEquals(LocalDate(2026, 11, 7), form.startDate)
+        assertEquals(form.startDate, form.endDate)
         assertEquals(45, form.endMinutes)
         val request = form.toRequest(TimeZone.UTC)
         assertEquals(3_600_000L, request.endTime - request.startTime)
@@ -86,14 +86,14 @@ class CalendarBlockTest {
         form.selectStartDate(LocalDate(2026, 11, 8))
         val bounded = form.toRequest(TimeZone.UTC)
         assertEquals(Instant.parse("2026-11-08T00:00:00Z").toEpochMilliseconds(), bounded.startDate)
-        assertNull(bounded.endDate)
+        assertEquals(original.endDate, bounded.endDate)
         assertEquals(original.startTime, bounded.startTime)
         assertEquals(original.endTime, bounded.endTime)
         form.selectStartDate(null)
         form.selectEndDate(LocalDate(2026, 11, 9))
         assertNull(form.toRequest(TimeZone.UTC).startDate)
         form.selectEndDate(null)
-        assertEquals(original, form.toRequest(TimeZone.UTC))
+        assertEquals(original.copy(startDate = null, endDate = null), form.toRequest(TimeZone.UTC))
     }
 
     @Test

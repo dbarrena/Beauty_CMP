@@ -126,8 +126,8 @@ internal fun CalendarEvents(
         content = {
             placements.forEach { placement ->
                 val event = placement.event
-                val activeDrag = drag?.takeIf { it.event.appointmentId == event.appointmentId }
-                val dragModifier = if (dragEnabled && canMoveAppointment(event) && event.canDragAppointment()) Modifier.pointerInput(event, hourHeight, dragAfterLongPress) {
+                val activeDrag = drag?.takeIf { it.event == event }
+                val dragModifier = if (dragEnabled && canMoveAppointment(event) && event.canDragCalendarEvent()) Modifier.pointerInput(event, hourHeight, dragAfterLongPress) {
                     val startDrag: (Offset) -> Unit = {
                         dragPixels = 0f
                         drag = CalendarAppointmentDrag(event, event.start.hour * 60 + event.start.minute)

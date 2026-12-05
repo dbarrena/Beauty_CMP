@@ -15,6 +15,7 @@ import com.lasso.lassoapp.model.ClientWriteRequest
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.EmployeeAppointmentSchedule
 import com.lasso.lassoapp.model.Event
+import com.lasso.lassoapp.model.minutesBetween
 import com.lasso.lassoapp.model.Service
 import com.lasso.lassoapp.ui.theme.calendarColorOrPrimary
 import kotlinx.coroutines.CancellationException
@@ -75,7 +76,8 @@ class CalendarScreenViewModel(
 
     private fun loadAdjacentRange(direction: CalendarRangeDirection) {
         val current = _state.value
-        if (current.isLoading || current.isSavingAppointment || current.isDeleting) return
+        if (current.isLoading || current.isSavingAppointment || current.isDeleting ||
+            current.isSavingCalendarBlock || current.isDeletingCalendarBlock) return
         loadEvents(
             current.selectedDate.plus(
                 direction.dayOffset(current.viewMode.dayCount),
@@ -316,8 +318,12 @@ class CalendarScreenViewModel(
     }
 
     fun moveAppointment(event: Event, startMinutes: Int) {
+        if (event.calendarBlockId != null) {
+            moveCalendarBlock(event, startMinutes)
+            return
+        }
         val current = _state.value
-        if (current.isSavingAppointment || current.isDeleting || current.isLoading || !event.canDragAppointment() || !canEditCalendar(
+        if (current.isSavingAppointment || current.isDeleting || current.isSavingCalendarBlock || current.isDeletingCalendarBlock || current.isLoading || !event.canDragCalendarEvent() || !canEditCalendar(
                 event.employeeId
             )
         ) return
@@ -362,6 +368,51 @@ class CalendarScreenViewModel(
                 )
             }
         }
+    }
+
+    private fun moveCalendarBlock(event: Event, startMinutes: Int) {
+        val current = _state.value
+        if (current.isLoading || current.isSavingAppointment || current.isDeleting ||
+            current.isSavingCalendarBlock || current.isDeletingCalendarBlock ||
+            current.isCalendarBlockDialogDisplayed || !event.canDragCalendarEvent() || !canEditCalendar(event.employeeId)
+        ) return
+        val schedule = current.employeeSchedules.firstOrNull { it.id == event.employeeId } ?: return
+        val block = schedule.blockedHours.firstOrNull { it.id == event.calendarBlockId } ?: return
+        if (event !in current.events) return
+        val duration = minutesBetween(event.start, event.end).toInt()
+        if (startMinutes % 15 != 0 || startMinutes < 5 * 60 || startMinutes + duration > 23 * 60 + 45) return
+        val delta = (startMinutes - event.start.hour * 60 - event.start.minute) * 60_000L
+        if (delta == 0L) return
+        // Shift the stored interval, not the visible segment: overnight blocks may be clipped by the grid.
+        val moved = block.copy(startTime = block.startTime + delta, endTime = block.endTime + delta)
+        val request = CalendarBlockWriteRequest(moved.employeeId, moved.startTime, moved.endTime,
+            moved.startDate, moved.endDate, moved.title)
+        if (request.validationError() != null) return
+        _state.value = current.copy(isSavingCalendarBlock = true, error = null)
+        updateCalendarBlock(moved)
+        viewModelScope.launch {
+            try {
+                lassoApi.editCalendarBlock(block.id, request)
+                _state.value = _state.value.copy(isSavingCalendarBlock = false)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                updateCalendarBlock(block)
+                _state.value = _state.value.copy(isSavingCalendarBlock = false,
+                    error = exception.message ?: "No se pudo cambiar el horario del bloqueo de calendario")
+            }
+        }
+    }
+
+    private fun updateCalendarBlock(block: CalendarBlock) {
+        val schedules = _state.value.employeeSchedules.map { employee ->
+            if (employee.id != block.employeeId) employee else employee.copy(blockedHours = employee.blockedHours.map {
+                if (it.id == block.id) block else it
+            })
+        }
+        val range = appointmentDayRange(_state.value.selectedDate, timeZone, _state.value.viewMode.dayCount)
+        _state.value = _state.value.copy(employeeSchedules = schedules,
+            events = AppointmentCalendarResponse(range.first, range.second, schedules).toEvents(timeZone))
     }
 
     private fun updateAppointmentTimes(

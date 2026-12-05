@@ -395,6 +395,70 @@ class CalendarRangeLoadingTest {
     }
 
     @Test
+    fun draggingBlockPreservesRecurrenceAndTitleAndUpdatesEveryOccurrence() = calendarTest(viewMode = CalendarViewMode.ThreeDays) { api, model ->
+        val start = api.requests.last().start
+        val block = CalendarBlock(50, 1, start + 12 * 60 * 60_000L, start + 13 * 60 * 60_000L,
+            startDate = start, endDate = start + 10 * 24 * 60 * 60_000L, title = "Comida")
+        model.retry()
+        runCurrent()
+        api.requests.last().succeed(listOf(block))
+        runCurrent()
+        val event = model.state.value.events.first { it.calendarBlockId == 50 }
+        model.moveAppointment(event, 750)
+        model.moveAppointment(event, 765)
+        model.moveAppointment(model.state.value.events.first { it.appointmentId == 10 }, 630)
+        model.loadNextRange()
+        assertTrue(model.state.value.isSavingCalendarBlock)
+        assertTrue(model.state.value.events.filter { it.calendarBlockId == 50 }.all { it.start.hour == 12 && it.start.minute == 30 })
+        runCurrent()
+        assertTrue(api.moves.isEmpty())
+        assertEquals(2, api.requests.size)
+        val (id, edit) = api.blockEdits.single()
+        assertEquals(50, id)
+        assertEquals(CalendarBlockWriteRequest(1, block.startTime + 30 * 60_000L,
+            block.endTime + 30 * 60_000L, block.startDate, block.endDate, block.title), edit.body)
+        edit.succeed()
+        runCurrent()
+        assertFalse(model.state.value.isSavingCalendarBlock)
+        assertEquals(block.copy(startTime = edit.body.startTime, endTime = edit.body.endTime),
+            model.state.value.employeeSchedules.first().blockedHours.single())
+    }
+
+    @Test
+    fun failedBlockDragRestoresScheduleAndEvents() = calendarTest { api, model ->
+        val start = api.requests.last().start
+        val block = CalendarBlock(50, 1, start + 12 * 60 * 60_000L, start + 13 * 60 * 60_000L)
+        model.retry()
+        runCurrent()
+        api.requests.last().succeed(listOf(block))
+        runCurrent()
+        val original = model.state.value
+        model.moveAppointment(original.events.first { it.calendarBlockId == 50 }, 750)
+        runCurrent()
+        api.blockEdits.single().second.response.completeExceptionally(IllegalStateException("Sin conexión"))
+        runCurrent()
+        assertEquals(original.events, model.state.value.events)
+        assertEquals(original.employeeSchedules, model.state.value.employeeSchedules)
+        assertFalse(model.state.value.isSavingCalendarBlock)
+        assertEquals("Sin conexión", model.state.value.error)
+    }
+
+    @Test
+    fun unchangedAndInvalidBlockDropsDoNotWrite() = calendarTest { api, model ->
+        val start = api.requests.last().start
+        model.retry()
+        runCurrent()
+        api.requests.last().succeed(listOf(CalendarBlock(50, 1,
+            start + 12 * 60 * 60_000L, start + 13 * 60 * 60_000L)))
+        runCurrent()
+        val event = model.state.value.events.first { it.calendarBlockId == 50 }
+        for (minutes in listOf(720, 721, 285, 1380)) model.moveAppointment(event, minutes)
+        runCurrent()
+        assertTrue(api.blockEdits.isEmpty())
+        assertFalse(model.state.value.isSavingCalendarBlock)
+    }
+
+    @Test
     fun droppingAppointmentPreservesDetailsAndDurationAndUpdatesBothCalendarModels() = calendarTest { api, model ->
         val event = model.state.value.events.first { it.appointmentId == 10 }
         val original = model.state.value.employeeSchedules.first().appointments.first()
