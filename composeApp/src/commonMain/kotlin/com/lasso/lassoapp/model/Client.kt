@@ -13,6 +13,22 @@ data class Client(
     @SerialName("partner_id") val partnerId: Int,
     @SerialName("created_at") val createdAt: Long? = null,
     @SerialName("updated_at") val updatedAt: Long? = null,
+    @SerialName("last_activity") val lastActivity: ClientActivity? = null,
+)
+
+@Serializable
+data class ClientActivity(
+    val type: String,
+    val id: Int,
+    val date: Long,
+    val items: List<ClientActivityItem> = emptyList(),
+)
+
+@Serializable
+data class ClientActivityItem(
+    @SerialName("item_type") val itemType: String,
+    @SerialName("item_id") val itemId: Int,
+    val name: String? = null,
 )
 
 @Serializable

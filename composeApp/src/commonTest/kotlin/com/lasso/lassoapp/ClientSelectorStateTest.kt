@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClientSelectorStateTest {
     private class FakeApi : ClientsApi {
+        override suspend fun getInactiveClients(startEpoch: Long, endEpoch: Long, serviceId: Int?): List<Client> = error("Unused")
         val client = Client(42, "Ana", partnerId = 1)
         var loadGate = CompletableDeferred<List<Client>>()
         var saveGate = CompletableDeferred<Client>()

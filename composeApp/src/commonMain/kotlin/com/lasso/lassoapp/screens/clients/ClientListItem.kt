@@ -38,6 +38,8 @@ internal fun ClientListItem(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     onEditClick: ((Client) -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    supportingContent: (@Composable () -> Unit)? = null,
 ) {
     Card(
         modifier = modifier
@@ -74,6 +76,7 @@ internal fun ClientListItem(
                     Text(it, color = LassoTextMuted, fontSize = 12.sp, maxLines = 1)
                 }
             }
+            trailingContent?.invoke()
             onEditClick?.let { editClient ->
                 IconButton(onClick = { editClient(client) }) {
                     Icon(
@@ -83,6 +86,11 @@ internal fun ClientListItem(
                         modifier = Modifier.size(22.dp),
                     )
                 }
+            }
+        }
+        supportingContent?.let { content ->
+            Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                content()
             }
         }
     }

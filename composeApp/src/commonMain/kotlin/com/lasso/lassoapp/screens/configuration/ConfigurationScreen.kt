@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.AdminPanelSettings
@@ -204,11 +205,20 @@ fun ConfigurationScreenContent(
                     )
 
                     ConfigurationTile(
+                        title = "Clientes inactivos",
+                        subtitle = "Encuentra clientes para volver a conectar",
+                        icon = Icons.Default.History,
+                        containerColor = LassoSecondary.copy(alpha = 0.1f),
+                        iconTint = LassoSecondary,
+                        onClick = { onConfigurationNavigation(ConfigurationScreenRoutes.INACTIVE_CLIENTS) }
+                    )
+
+                    ConfigurationTile(
                         title = "Productos y servicios",
                         subtitle = "Administra tu catálogo",
                         icon = Icons.Default.Inventory2,
-                        containerColor = LassoSecondary.copy(alpha = 0.1f),
-                        iconTint = LassoSecondary,
+                        containerColor = LassoPrimary.copy(alpha = 0.1f),
+                        iconTint = LassoPrimary,
                         onClick = { onConfigurationNavigation(ConfigurationScreenRoutes.PRODUCT_CATALOG) }
                     )
 
@@ -216,8 +226,8 @@ fun ConfigurationScreenContent(
                         title = "Comisiones",
                         subtitle = "Calcula comisiones de empleados",
                         icon = Icons.Default.BarChart,
-                        containerColor = LassoPrimary.copy(alpha = 0.1f),
-                        iconTint = LassoPrimary,
+                        containerColor = LassoSecondary.copy(alpha = 0.1f),
+                        iconTint = LassoSecondary,
                         onClick = { onConfigurationNavigation(ConfigurationScreenRoutes.COMMISSIONS) }
                     )
                 }
@@ -387,5 +397,6 @@ enum class ConfigurationScreenRoutes {
     SALES_BY_PRODUCT_CATEGORIES,
     EMPLOYEES,
     CLIENTS,
+    INACTIVE_CLIENTS,
     COMMISSIONS
 }

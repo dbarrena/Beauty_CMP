@@ -34,10 +34,13 @@ internal fun AppointmentServiceField(
     enabled: Boolean,
     onSearchClick: () -> Unit,
     onServiceRemoved: (Int) -> Unit,
+    label: String = "Servicios (opcional)",
+    searchPlaceholder: String? = null,
+    showSearch: Boolean = true,
 ) {
-    AppointmentFieldLabel("Servicios (opcional)")
+    AppointmentFieldLabel(label)
 
-    selectedServices.forEach { selectedService ->
+    selectedServices.forEachIndexed { index, selectedService ->
         Surface(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             shape = RoundedCornerShape(24.dp),
@@ -66,8 +69,12 @@ internal fun AppointmentServiceField(
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        if (showSearch || index < selectedServices.lastIndex) {
+            Spacer(Modifier.height(8.dp))
+        }
     }
+
+    if (!showSearch) return
 
     Surface(
         onClick = onSearchClick,
@@ -87,7 +94,7 @@ internal fun AppointmentServiceField(
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = if (selectedServices.isEmpty()) "Buscar servicio..." else "Agregar otro servicio...",
+                text = searchPlaceholder ?: if (selectedServices.isEmpty()) "Buscar servicio..." else "Agregar otro servicio...",
                 color = LassoTextMuted,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(start = 8.dp),

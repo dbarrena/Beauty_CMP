@@ -119,6 +119,9 @@ object AdminDestination
 object ClientsDestination
 
 @Serializable
+object InactiveClientsDestination
+
+@Serializable
 object CommissionsDestination
 
 @OptIn(ExperimentalMaterial3Api::class, InternalResourceApi::class)
@@ -172,6 +175,7 @@ private fun AppContent(viewModel: AppViewModel) {
             currentDestination?.hasRoute<EmployeesDestination>() == true -> "Empleados"
             currentDestination?.hasRoute<AdminDestination>() == true -> "Administracion Lasso"
             currentDestination?.hasRoute<ClientsDestination>() == true -> "Clientes"
+            currentDestination?.hasRoute<InactiveClientsDestination>() == true -> "Clientes inactivos"
             currentDestination?.hasRoute<CommissionsDestination>() == true -> "Comisiones"
             currentDestination?.hasRoute<ProfileDestination>() == true -> "Perfil"
             else -> ""
@@ -353,6 +357,10 @@ private fun AppContent(viewModel: AppViewModel) {
                                     navController.navigate(ClientsDestination)
                                 }
 
+                                ConfigurationScreenRoutes.INACTIVE_CLIENTS -> {
+                                    navController.navigate(InactiveClientsDestination)
+                                }
+
                                 ConfigurationScreenRoutes.COMMISSIONS -> {
                                     navController.navigate(CommissionsDestination)
                                 }
@@ -406,6 +414,9 @@ private fun AppContent(viewModel: AppViewModel) {
                     }
                     composable<ClientsDestination> {
                         ClientsScreen()
+                    }
+                    composable<InactiveClientsDestination> {
+                        com.lasso.lassoapp.screens.clients.inactive.InactiveClientsScreen()
                     }
                     composable<CommissionsDestination> {
                         CommissionsScreen()

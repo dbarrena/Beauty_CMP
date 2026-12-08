@@ -12,6 +12,7 @@ import com.lasso.lassoapp.screens.cash_closure.create.CashClosureViewModel
 import com.lasso.lassoapp.screens.cash_closure.records.CashClosureRecordsScreenViewModel
 import com.lasso.lassoapp.screens.commissions.CommissionsViewModel
 import com.lasso.lassoapp.screens.clients.ClientsViewModel
+import com.lasso.lassoapp.screens.clients.inactive.InactiveClientsViewModel
 import com.lasso.lassoapp.screens.configuration.ConfigurationViewModel
 import com.lasso.lassoapp.screens.employees.EmployeesViewModel
 import com.lasso.lassoapp.screens.home.HomeScreenViewModel
@@ -83,6 +84,7 @@ val viewModelModule = module {
     factoryOf(::SalesByProductCategoryViewModel)
     factory { EmployeesViewModel(get<LassoApi>()) }
     factoryOf(::ClientsViewModel)
+    factoryOf(::InactiveClientsViewModel)
     factory { CheckoutDialogViewModelV2(get(), get()) }
 }
 
