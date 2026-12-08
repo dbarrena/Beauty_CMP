@@ -17,6 +17,7 @@ import com.lasso.lassoapp.data.local.session.SessionRepository
 import com.lasso.lassoapp.model.room.Session
 import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.screens.login.LoginScreen
+import com.lasso.lassoapp.screens.sales.v2.SalesScreenV2
 import com.lasso.lassoapp.ui.theme.*
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -89,11 +90,12 @@ fun DesktopApp() {
 
 @Composable
 private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
+    val scope = rememberCoroutineScope()
     var destination by remember { mutableStateOf(DesktopDestination.Calendar) }
     val screenState = rememberSaveableStateHolder()
     var appointmentPosDraft by remember { mutableStateOf<AppointmentPosDraft?>(null) }
     Row(Modifier.fillMaxSize()) {
-        DesktopNavigationRail(destination, onSelect = { destination = it })
+        DesktopNavigationRail(destination, canViewSales = session.canViewSales, onSelect = { destination = it })
         Box(Modifier.weight(1f).fillMaxHeight()) {
             screenState.SaveableStateProvider(destination.name) {
                 when (destination) {
@@ -105,6 +107,11 @@ private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
                             destination = DesktopDestination.PointOfSale
                         })
                     DesktopDestination.PointOfSale -> DesktopPosScreen(appointmentPosDraft, onAppointmentLoaded = { appointmentPosDraft = null })
+                    DesktopDestination.Sales -> SalesScreenV2(onBack = { destination = DesktopDestination.Calendar })
+                    DesktopDestination.More -> DesktopMoreRoute(
+                        onLoggedOut = { scope.launch { onLogout() } },
+                        onBranchChanged = { destination = DesktopDestination.Calendar },
+                    )
                     DesktopDestination.Subscription -> DesktopSubscriptionRoute(
                         session,
                         onCalendar = { destination = DesktopDestination.Calendar },

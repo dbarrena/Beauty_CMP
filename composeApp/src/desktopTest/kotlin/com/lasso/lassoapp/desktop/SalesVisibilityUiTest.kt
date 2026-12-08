@@ -33,6 +33,21 @@ class SalesVisibilityUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun desktopSalesNavigationRequiresPermissionAndCanBeSelected() {
+        val enabled = mutableStateOf(false)
+        val selected = mutableStateOf(DesktopDestination.Calendar)
+        compose.setContent { MaterialTheme {
+            DesktopNavigationRail(selected.value, canViewSales = enabled.value, onSelect = { selected.value = it })
+        } }
+        compose.onNodeWithContentDescription("Ventas").assertDoesNotExist()
+        compose.runOnIdle { enabled.value = true }
+        compose.onNodeWithContentDescription("Ventas").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Ventas").assertIsSelected()
+        compose.runOnIdle { enabled.value = false }
+        compose.onNodeWithContentDescription("Ventas").assertDoesNotExist()
+    }
+
+    @Test
     fun salesNavigationIsHiddenUntilPermissionIsEnabled() {
         val enabled = mutableStateOf(false)
         compose.setContent { MaterialTheme {

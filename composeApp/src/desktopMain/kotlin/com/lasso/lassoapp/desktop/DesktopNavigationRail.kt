@@ -6,6 +6,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.MoreHoriz
 import com.lasso.lassoapp.ui.theme.LassoGray
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,12 +30,15 @@ import com.lasso.lassoapp.ui.theme.LassoPrimary
 import lassoapp.composeapp.generated.resources.Res
 import lassoapp.composeapp.generated.resources.lasso_icon_minimal
 import lassoapp.composeapp.generated.resources.shopping_cart_icon
+import lassoapp.composeapp.generated.resources.sales_icon
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.imageResource
 
 internal enum class DesktopDestination(val label: String) {
     Calendar("Calendario"),
     PointOfSale("Punto de Venta"),
+    Sales("Ventas"),
+    More("Más"),
     Subscription("Suscripción"),
 }
 
@@ -43,6 +47,7 @@ internal enum class DesktopDestination(val label: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun DesktopNavigationRail(
     selected: DesktopDestination,
+    canViewSales: Boolean,
     onSelect: (DesktopDestination) -> Unit,
 ) {
     Column(
@@ -50,7 +55,9 @@ internal fun DesktopNavigationRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        DesktopDestination.entries.filter { it != DesktopDestination.Subscription }.forEach { destination ->
+        DesktopDestination.entries.filter {
+            it != DesktopDestination.Subscription && (it != DesktopDestination.Sales || canViewSales)
+        }.forEach { destination ->
             val active = selected == destination
             TooltipBox(
                 positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
@@ -68,6 +75,10 @@ internal fun DesktopNavigationRail(
                         DesktopDestination.Calendar -> Icon(Icons.Default.CalendarMonth, destination.label,
                             tint = tint, modifier = Modifier.size(24.dp))
                         DesktopDestination.PointOfSale -> Icon(painterResource(Res.drawable.shopping_cart_icon), destination.label,
+                            tint = tint, modifier = Modifier.size(24.dp))
+                        DesktopDestination.Sales -> Icon(painterResource(Res.drawable.sales_icon), destination.label,
+                            tint = tint, modifier = Modifier.size(24.dp))
+                        DesktopDestination.More -> Icon(Icons.Default.MoreHoriz, destination.label,
                             tint = tint, modifier = Modifier.size(24.dp))
                         DesktopDestination.Subscription -> Icon(
                             // The existing logo has generous transparent margins; use just the double-S mark.

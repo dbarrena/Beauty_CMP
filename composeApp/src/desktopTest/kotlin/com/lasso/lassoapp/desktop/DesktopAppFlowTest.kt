@@ -9,13 +9,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lasso.lassoapp.data.local.dao.SessionDao
 import com.lasso.lassoapp.data.local.session.SessionRepository
 import com.lasso.lassoapp.data.remote.LassoApi
+import com.lasso.lassoapp.data.remote.endpoints.AdminPartnerPage
+import com.lasso.lassoapp.data.remote.endpoints.MasterAccess
+import com.lasso.lassoapp.di.viewModelModule
 import com.lasso.lassoapp.model.*
 import com.lasso.lassoapp.model.room.Session
-import com.lasso.lassoapp.screens.calendar.CalendarScreenViewModel
-import com.lasso.lassoapp.screens.login.LoginScreenViewModel
 import kotlinx.datetime.*
 import org.junit.Test
 import org.koin.core.context.startKoin
@@ -23,6 +28,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import java.io.File
 import java.lang.reflect.Proxy
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Clock
@@ -41,8 +47,14 @@ class DesktopAppFlowTest {
             override suspend fun getSession() = session
             override suspend fun getSessions() = listOfNotNull(session)
         }
+        val apiCalls = ConcurrentHashMap.newKeySet<String>()
         val api = Proxy.newProxyInstance(LassoApi::class.java.classLoader, arrayOf(LassoApi::class.java)) { _, method, args ->
+            apiCalls.add(method.name)
             when (method.name) {
+                "getProfile" -> employee
+                "getMasterAccess" -> MasterAccess(true)
+                "getAdminPartners" -> AdminPartnerPage(1, 0, emptyList())
+                "logout" -> Unit
                 "login" -> if ((args[0] as Login).password == "test-password") LoginResponse(employee = employee, token = "test-token")
                     else LoginResponse(error = "Correo o contraseña incorrectos.")
                 "getAppointmentCalendar" -> {
@@ -63,19 +75,26 @@ class DesktopAppFlowTest {
                     ))
                 }
                 "getEmployees" -> listOf(employee)
-                "getClients", "getServices" -> emptyList<Any>()
+                "getClients", "getServices", "getInactiveClients", "getProducts", "getProductCategories", "calculateCommissions", "getSalesBetweenDates" -> emptyList<Any>()
                 else -> error("Unexpected call: ${method.name}")
             }
         } as LassoApi
-        startKoin { modules(module {
+        startKoin { modules(viewModelModule, module {
             single { SessionRepository(dao) }
             single<LassoApi> { api }
-            factory { LoginScreenViewModel(get(), get()) }
-            factory { CalendarScreenViewModel(get(), get()) }
         }) }
+        // The window supplies this in production; the headless Compose test needs its own owner.
+        val lifecycleOwner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this).apply {
+                currentState = Lifecycle.State.RESUMED
+            }
+        }
         try {
             compose.setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalLifecycleOwner provides lifecycleOwner,
+                ) {
                     Box(Modifier.requiredSize(1440.dp, 900.dp)) { DesktopApp() }
                 }
             }
@@ -120,7 +139,58 @@ class DesktopAppFlowTest {
             compose.onNodeWithText("Bloquear horario").performClick()
             compose.onNodeWithText("Bloqueo de calendario").assertIsDisplayed()
             compose.onNodeWithContentDescription("Cerrar").performClick()
-            compose.onNodeWithText("A", substring = false).performClick()
+
+            apiCalls.clear()
+            compose.onNodeWithContentDescription("Ventas").performClick()
+            compose.onNodeWithContentDescription("Ventas").assertIsSelected()
+            compose.waitUntil(timeoutMillis = 10_000) { "getSalesBetweenDates" in apiCalls }
+            compose.onNodeWithText("No hay ventas en este periodo").assertIsDisplayed()
+            compose.onNodeWithText("Esta semana").performClick()
+            compose.onNodeWithText("Esta semana").assertIsSelected()
+            compose.onNodeWithContentDescription("Calendario").performClick()
+            compose.onNodeWithContentDescription("Ventas").performClick()
+            compose.onNodeWithText("Esta semana").assertIsSelected()
+            capture("desktop-sales")
+
+            compose.onNodeWithContentDescription("Más").performClick()
+            compose.onNodeWithContentDescription("Más").assertIsSelected()
+            compose.onNodeWithText("Más opciones").assertIsDisplayed()
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodesWithText("Administracion Lasso").fetchSemanticsNodes().isNotEmpty()
+            }
+            // Open every active tile through the real shared screen and ViewModel, then return.
+            listOf(
+                "Perfil" to "getProfile",
+                "Administracion Lasso" to "getAdminPartners",
+                "Empleados" to "getEmployees",
+                "Clientes" to "getClients",
+                "Clientes inactivos" to "getInactiveClients",
+                "Productos y servicios" to "getProducts",
+                "Comisiones" to "calculateCommissions",
+            ).forEach { (tile, endpoint) ->
+                apiCalls.clear()
+                compose.onNodeWithText(tile).performScrollTo()
+                compose.runOnUiThread { compose.onNodeWithText(tile).performClick() }
+                compose.onNodeWithContentDescription("Volver a Más").assertIsDisplayed()
+                compose.waitUntil(timeoutMillis = 10_000) { endpoint in apiCalls }
+                compose.waitForIdle()
+                val screenTitle = if (tile == "Productos y servicios") "Productos y Servicios" else tile
+                // The catalog also has a tab with the same label; count only title text.
+                compose.onAllNodes(hasText(screenTitle) and !hasClickAction()).assertCountEquals(1)
+                if (tile == "Clientes") capture("desktop-more-clients")
+                compose.runOnUiThread { compose.onNodeWithContentDescription("Volver a Más").performClick() }
+                compose.onNodeWithText("Más opciones").assertExists()
+            }
+            // Switching top-level sections retains the Más back stack and shared screen state.
+            compose.onNodeWithText("Clientes").performScrollTo()
+            compose.runOnUiThread { compose.onNodeWithText("Clientes").performClick() }
+            compose.runOnUiThread { compose.onNodeWithContentDescription("Calendario").performClick() }
+            compose.runOnUiThread { compose.onNodeWithContentDescription("Más").performClick() }
+            compose.onNodeWithContentDescription("Volver a Más").assertIsDisplayed()
+            compose.onNodeWithText("Nuevo").assertIsDisplayed()
+            compose.runOnUiThread { compose.onNodeWithContentDescription("Volver a Más").performClick() }
+            capture("desktop-more")
+            compose.onNodeWithText("Cerrar sesión").performScrollTo()
             compose.onNodeWithText("Cerrar sesión").performClick()
             compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithText("Iniciar sesión").fetchSemanticsNodes().isNotEmpty() }
             assertNull(session)
