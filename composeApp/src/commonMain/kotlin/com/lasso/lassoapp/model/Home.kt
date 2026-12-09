@@ -27,6 +27,7 @@ data class HomeAppointment(
     val startsAt: Long,
     val endsAt: Long,
     val notes: String? = null,
+    val pendingSales: List<SaleApiResponse> = emptyList(),
 )
 
 @Serializable

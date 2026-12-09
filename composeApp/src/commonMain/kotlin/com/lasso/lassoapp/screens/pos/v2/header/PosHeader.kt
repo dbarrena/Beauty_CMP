@@ -2,7 +2,6 @@ package com.lasso.lassoapp.screens.pos.v2.header
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -18,7 +17,7 @@ import com.lasso.lassoapp.screens.utils.AdaptiveActionRow
 import com.lasso.lassoapp.screens.utils.labelWidth
 
 @Composable
-fun PosHeader(onNuevoClick: () -> Unit, isAdmin: Boolean, modifier: Modifier = Modifier) {
+fun PosHeader(onNuevoClick: () -> Unit, modifier: Modifier = Modifier) {
     val titleStyle =
         MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold)
     val buttonStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600))
@@ -46,35 +45,31 @@ fun PosHeader(onNuevoClick: () -> Unit, isAdmin: Boolean, modifier: Modifier = M
             )
         }
     }
-    if (isAdmin) {
-        AdaptiveActionRow(
-            modifier = modifier,
-            minFieldWidth = titleWidth,
-            secondMinFieldWidth = buttonWidth,
-            verticalAlignment = Alignment.CenterVertically,
-            first = heading,
-            second = { buttonModifier ->
-                OutlinedButton(
-                    modifier = buttonModifier,
-                    onClick = onNuevoClick,
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                    colors =
-                        ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primary
-                        ),
-                ) {
-                    Text(
-                        text = "Nuevo",
-                        maxLines = 1,
-                        softWrap = false,
-                        style =
-                            MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600)),
-                    )
-                }
-            },
-        )
-    } else {
-        heading(modifier.fillMaxWidth())
-    }
+    AdaptiveActionRow(
+        modifier = modifier,
+        minFieldWidth = titleWidth,
+        secondMinFieldWidth = buttonWidth,
+        verticalAlignment = Alignment.CenterVertically,
+        first = heading,
+        second = { buttonModifier ->
+            OutlinedButton(
+                modifier = buttonModifier,
+                onClick = onNuevoClick,
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                colors =
+                    ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary
+                    ),
+            ) {
+                Text(
+                    text = "Nuevo",
+                    maxLines = 1,
+                    softWrap = false,
+                    style =
+                        MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(600)),
+                )
+            }
+        },
+    )
 }

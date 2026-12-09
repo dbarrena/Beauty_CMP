@@ -35,7 +35,11 @@ data class SaleApiResponse(
     @SerialName("created_at") val createdAt: Long,
     @SerialName("updated_at") val updatedAt: Long?,
     @SerialName("sale_details") val saleDetails: List<SaleDetailApiResponse>,
-    @SerialName("payments") val payments: List<PaymentApiResponse>
+    @SerialName("payments") val payments: List<PaymentApiResponse>,
+    @SerialName("net_total") val netTotal: String? = null,
+    @SerialName("paid_total") val paidTotal: String? = null,
+    @SerialName("balance_due") val balanceDue: String? = null,
+    @SerialName("is_paid") val isPaid: Boolean? = null,
 )
 
 @Serializable
@@ -76,3 +80,6 @@ data class SaleEditApiRequest(
 
 @Serializable
 data class SalePaymentsEditApiRequest(val payments: List<Payment>)
+
+@Serializable
+data class SalePaymentsAddApiRequest(val payments: List<Payment>)

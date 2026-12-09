@@ -10,6 +10,7 @@ import com.lasso.lassoapp.model.SaleDetailEditApiRequest
 import com.lasso.lassoapp.model.SaleEditApiRequest
 import com.lasso.lassoapp.model.SaleEditDateApiRequest
 import com.lasso.lassoapp.model.SalePaymentsEditApiRequest
+import com.lasso.lassoapp.model.SalePaymentsAddApiRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -28,6 +29,7 @@ interface SalesApi {
     suspend fun getSale(id: Int): SaleApiResponse?
     suspend fun editSale(saleId: Int, request: SaleEditApiRequest): String
     suspend fun editSalePayments(saleId: Int, request: SalePaymentsEditApiRequest): String
+    suspend fun addSalePayments(saleId: Int, request: SalePaymentsAddApiRequest): SaleApiResponse
     suspend fun editSaleDate(saleEditDateRequest: SaleEditDateApiRequest): String?
     suspend fun editSaleDetail(saleDetailEditApiRequest: SaleDetailEditApiRequest): String?
     suspend fun deleteSale(saleId: Int): String?
@@ -67,6 +69,12 @@ internal class KtorSalesApi(private val client: HttpClient) : SalesApi {
             contentType(ContentType.Application.Json)
             setBody(request)
         }.bodyOrThrow<MessageResponse>().message
+
+    override suspend fun addSalePayments(saleId: Int, request: SalePaymentsAddApiRequest): SaleApiResponse =
+        client.post(SALES_URL + "$saleId/payments") {
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }.bodyOrThrow()
 
     override suspend fun editSaleDate(saleEditDateRequest: SaleEditDateApiRequest): String? =
         recoverWith(null) {

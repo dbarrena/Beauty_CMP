@@ -53,6 +53,7 @@ internal class PaymentFields(
             paymentMethods
                 .filter { get(it).isNotEmpty() }
                 .map { CheckoutPayment(it, get(it).replace(",", "").toDoubleOrNull() ?: 0.0) }
+                .filter { it.total != 0.0 }
 
     private val enteredCents: Long
         get() = payments.sumOf { (it.total * 100).roundToLong() }
@@ -62,6 +63,10 @@ internal class PaymentFields(
 
     val balanced: Boolean
         get() = enteredCents == (total * 100).roundToLong()
+
+    val canSubmit: Boolean
+        get() = payments.all { it.total.isFinite() && it.total > 0 && it.total <= total } &&
+            enteredCents in 0..(total * 100).roundToLong()
 }
 
 internal data class PaymentFieldSpec(

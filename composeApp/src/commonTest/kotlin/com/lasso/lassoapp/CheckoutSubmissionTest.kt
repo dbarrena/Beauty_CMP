@@ -12,6 +12,23 @@ import kotlinx.coroutines.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckoutSubmissionTest {
+    @Test
+    fun newSaleSubmissionAcceptsPartialAndEmptyPayments() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            for (payments in listOf(listOf(CheckoutPayment(CheckoutPaymentMethod.Cash, 20.0)), emptyList())) {
+                val repository = FakeRepository().apply { gate.complete(Unit) }
+                val model = CheckoutDialogViewModelV2(repository)
+                model.beginCheckout()
+                runCurrent()
+                model.registerSale(listOf(SelectedPosItem(lassoItem = Product(name = "Labial", price = "100", commissionPercentage = null))), payments)
+                runCurrent()
+                assertEquals(payments.map { it.total }, repository.snapshot!!.payments.map { it.total })
+                assertIs<CheckoutStep.Success>(model.state.value.step)
+            }
+        } finally { Dispatchers.resetMain() }
+    }
+
     private class FakeRepository : CheckoutRepository {
         var calls = 0
         var optionsLoads = 0

@@ -69,6 +69,7 @@ fun CheckoutSplitPaymentContent(
     title: String = "Registrar Venta",
     showEmployeeSelector: Boolean = true,
     initialPayments: List<CheckoutPayment> = emptyList(),
+    requirePositivePayment: Boolean = false,
 ) {
     val fields =
         remember(initialPayments, checkoutPaymentMethod, totalPrice) {
@@ -103,7 +104,7 @@ fun CheckoutSplitPaymentContent(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { onRegisterSale(fields.payments) },
-                    enabled = fields.balanced && !state.isLoading,
+                    enabled = fields.canSubmit && (!requirePositivePayment || fields.payments.isNotEmpty()) && !state.isLoading,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     shape = RoundedCornerShape(20.dp),
                     // Keep desktop hover shadows out of the disabled submission transition.
@@ -118,6 +119,7 @@ fun CheckoutSplitPaymentContent(
                 ) {
                     Text(
                         if (state.isLoading) "Registrando…"
+                        else if (fields.payments.isEmpty() && !requirePositivePayment) "Guardar sin pago"
                         else "Confirmar pago en ${checkoutPaymentMethod.display}",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -146,6 +148,7 @@ fun CheckoutSplitPaymentContent(
                     spec.icon,
                     fields[method],
                     { fields[method] = it },
+                    enabled = !state.isLoading,
                 )
             }
         }
@@ -168,6 +171,7 @@ internal fun SplitPaymentRow(
     icon: DrawableResource,
     value: String,
     onValueChange: (String) -> Unit,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
@@ -196,7 +200,7 @@ internal fun SplitPaymentRow(
                 lineHeight = 20.sp,
                 letterSpacing = (-0.15).sp,
             )
-            CheckoutSplitMoneyField(value = value, onValueChange = onValueChange)
+            CheckoutSplitMoneyField(value = value, onValueChange = onValueChange, enabled = enabled)
         }
     }
 }
@@ -206,6 +210,7 @@ private fun CheckoutSplitMoneyField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(20.dp)
     val textColor = if (value.isEmpty()) LassoTextPlaceholder else LassoTextPrimary
@@ -230,6 +235,7 @@ private fun CheckoutSplitMoneyField(
                 fontWeight = FontWeight.SemiBold,
             )
             BasicTextField(
+                enabled = enabled,
                 value = value,
                 onValueChange = { onValueChange(sanitizeMoneyInput(it)) },
                 textStyle =

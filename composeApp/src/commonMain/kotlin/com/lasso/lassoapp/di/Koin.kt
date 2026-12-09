@@ -21,6 +21,7 @@ import com.lasso.lassoapp.screens.register.RegisterScreenViewModel
 import com.lasso.lassoapp.screens.profile.ProfileViewModel
 import com.lasso.lassoapp.screens.pos.PosViewModel
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.CheckoutDialogViewModelV2
+import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.SalePaymentsViewModel
 import com.lasso.lassoapp.screens.product_categories.dialog.ProductCategoryModalViewModel
 import com.lasso.lassoapp.screens.product_catalog.ProductCatalogViewModel
 import com.lasso.lassoapp.screens.product_service.dialog.ProductServiceDialogViewModel
@@ -86,6 +87,7 @@ val viewModelModule = module {
     factoryOf(::ClientsViewModel)
     factoryOf(::InactiveClientsViewModel)
     factory { CheckoutDialogViewModelV2(get(), get()) }
+    factory { SalePaymentsViewModel(get<LassoApi>()) }
 }
 
 fun daoModule() = module {

@@ -89,6 +89,7 @@ internal fun CalendarDialogs(
             onDismiss = viewModel::hideAppointmentDialog,
             onEditClient = viewModel::showEditClientDialog,
             onResult = viewModel::saveAppointment,
+            onSalePaymentsUpdated = viewModel::onSalePaymentsUpdated,
             onOpenPos = onOpenPos?.let { openPos ->
                 { draft ->
                     viewModel.hideAppointmentDialog()

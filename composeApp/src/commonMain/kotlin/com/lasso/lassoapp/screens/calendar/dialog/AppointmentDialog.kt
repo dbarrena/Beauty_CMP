@@ -27,6 +27,8 @@ import com.lasso.lassoapp.model.CalendarAppointment
 import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.Service
+import com.lasso.lassoapp.model.SaleApiResponse
+import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.SalePaymentsDialog
 import com.lasso.lassoapp.screens.pos.AppointmentPosDraft
 import com.lasso.lassoapp.screens.calendar.CalendarPickerDialog
 import com.lasso.lassoapp.screens.clients.ClientSelectorField
@@ -55,6 +57,7 @@ fun AppointmentDialog(
     onResult: (AppointmentWriteRequest) -> Unit,
     onDelete: () -> Unit,
     onOpenPos: ((AppointmentPosDraft) -> Unit)? = null,
+    onSalePaymentsUpdated: (SaleApiResponse) -> Unit = {},
 ) {
     val formState =
         rememberAppointmentFormState(
@@ -69,6 +72,7 @@ fun AppointmentDialog(
     val isBusy = isSaving || isDeleting
     var showDatePicker by remember { mutableStateOf(false) }
     var showServiceSearch by remember { mutableStateOf(false) }
+    var pendingSale by remember(appointment?.id) { mutableStateOf<SaleApiResponse?>(null) }
     val posServices = formState.selectedServices.mapNotNull { selected ->
         services.firstOrNull { it.id == selected.id }
     }
@@ -186,6 +190,17 @@ fun AppointmentDialog(
                 onNotesChanged = formState::updateNotes,
             )
 
+            if (appointment != null && formState.selectedClientId != null &&
+                formState.selectedClientId == appointment.client?.id && appointment.pendingSales.isNotEmpty()
+            ) {
+                AppointmentFormSpacer()
+                AppointmentPendingSales(
+                    sales = appointment.pendingSales,
+                    enabled = !isBusy,
+                    onSaleClick = { pendingSale = it },
+                )
+            }
+
             optionsError?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
@@ -201,6 +216,14 @@ fun AppointmentDialog(
                 formState.selectDate(it)
                 showDatePicker = false
             },
+        )
+    }
+
+    pendingSale?.let { sale ->
+        SalePaymentsDialog(
+            saleId = sale.id,
+            onSaleUpdated = onSalePaymentsUpdated,
+            onDismiss = { pendingSale = null },
         )
     }
 

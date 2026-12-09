@@ -17,6 +17,8 @@ import com.lasso.lassoapp.model.EmployeeAppointmentSchedule
 import com.lasso.lassoapp.model.Event
 import com.lasso.lassoapp.model.minutesBetween
 import com.lasso.lassoapp.model.Service
+import com.lasso.lassoapp.model.SaleApiResponse
+import com.lasso.lassoapp.model.withUpdatedSale
 import com.lasso.lassoapp.ui.theme.calendarColorOrPrimary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -109,6 +111,16 @@ class CalendarScreenViewModel(
     fun hideAppointmentDialog() {
         if (_state.value.isSavingAppointment || _state.value.isDeleting) return
         resetState()
+    }
+
+    fun onSalePaymentsUpdated(sale: SaleApiResponse) {
+        val current = _state.value
+        _state.value = current.copy(
+            selectedAppointment = current.selectedAppointment?.withUpdatedSale(sale),
+            employeeSchedules = current.employeeSchedules.map { schedule ->
+                schedule.copy(appointments = schedule.appointments.map { it.withUpdatedSale(sale) })
+            },
+        )
     }
 
     fun showCalendarBlockDialog(blockId: Int? = null) {

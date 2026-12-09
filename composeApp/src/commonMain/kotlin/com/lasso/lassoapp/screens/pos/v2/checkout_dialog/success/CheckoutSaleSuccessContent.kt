@@ -36,6 +36,7 @@ internal fun CheckoutSaleSuccessContent(
     collectedAmount: Double,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String = "¡Venta exitosa!",
 ) {
     CheckoutDialogLayout(
         onClose = onClose,
@@ -57,7 +58,7 @@ internal fun CheckoutSaleSuccessContent(
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "¡Venta exitosa!",
+                    text = title,
                     color = LassoTextPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,

@@ -329,7 +329,7 @@ class AccessibilityLayoutTest {
                 var query by remember { mutableStateOf("") }
                 val header: @Composable () -> Unit = {
                     Column {
-                        com.lasso.lassoapp.screens.pos.v2.header.PosHeader({}, true)
+                        com.lasso.lassoapp.screens.pos.v2.header.PosHeader({})
                         com.lasso.lassoapp.screens.pos.v2.search_bar.PosSearchFilterBar(
                             query,
                             { query = it },

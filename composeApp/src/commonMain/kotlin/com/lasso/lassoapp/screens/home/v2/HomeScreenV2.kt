@@ -120,6 +120,7 @@ private fun HomeAgendaAppointmentEditor(
                 startsAt = appointment.startsAt,
                 endsAt = appointment.endsAt,
                 notes = appointment.notes,
+                pendingSales = appointment.pendingSales,
             ), employeeId = appointment.employee.id
         )
         viewModel.state.first { !it.isAppointmentDialogDisplayed }

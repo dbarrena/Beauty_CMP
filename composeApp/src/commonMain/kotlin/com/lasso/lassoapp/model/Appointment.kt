@@ -23,6 +23,7 @@ data class CalendarAppointment(
     val startsAt: Long,
     val endsAt: Long,
     val notes: String? = null,
+    val pendingSales: List<SaleApiResponse> = emptyList(),
 )
 
 @Serializable
@@ -76,6 +77,7 @@ data class SavedAppointment(
     @SerialName("updated_at") val updatedAt: Long? = null,
     val clients: AppointmentPartySummary? = null,
     val employees: AppointmentPartySummary? = null,
+    val pendingSales: List<SaleApiResponse> = emptyList(),
 )
 
 @Serializable

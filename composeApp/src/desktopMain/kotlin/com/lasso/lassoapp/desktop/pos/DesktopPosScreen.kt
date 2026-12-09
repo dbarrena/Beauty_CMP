@@ -85,19 +85,13 @@ internal fun DesktopPosScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DesktopLassoLogo(Modifier.width(110.dp).height(40.dp))
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "Punto de Venta",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = LassoGray
-                )
             }
             Row(
                 Modifier.weight(1f).padding(start = 28.dp, end = 20.dp, bottom = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                    PosHeader(onNuevoClick = { newItemOpen = true }, isAdmin = state.isAdmin)
+                    PosHeader(onNuevoClick = { newItemOpen = true })
                     Spacer(Modifier.height(16.dp))
                     PosSearchFilterBar(
                         state.searchQuery, viewModel::setSearchQuery, state.categories,
