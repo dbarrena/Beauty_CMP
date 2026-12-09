@@ -66,20 +66,22 @@ internal fun SalesScreenContentV2(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-            item {
-                SalesSummaryCard(
-                    total = state.total,
-                    discounts = state.discounts,
-                    transactionCount = state.sales.size,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            item {
-                SalesPaymentBreakdownRow(
-                    sales = state.sales,
-                    isLoading = state.isLoading,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+            if (state.loadFailure == null) {
+                item {
+                    SalesSummaryCard(
+                        total = state.total,
+                        discounts = state.discounts,
+                        transactionCount = state.sales.size,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                item {
+                    SalesPaymentBreakdownRow(
+                        sales = state.sales,
+                        isLoading = state.isLoading,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
             }
             item {
                 SalesPeriodChipsRow(
@@ -99,9 +101,9 @@ internal fun SalesScreenContentV2(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            if (state.sales.isEmpty()) {
+            if (state.loadFailure == null && state.sales.isEmpty()) {
                 item { EmptySalesBody(modifier = Modifier.fillMaxWidth().padding(32.dp)) }
-            } else {
+            } else if (state.loadFailure == null) {
                 items(state.sales, key = { it.id }) { sale ->
                     SalesTransactionCard(
                         isAdmin = isAdmin,

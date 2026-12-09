@@ -42,6 +42,7 @@ fun PosCatalogGrid(
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null,
     state: LazyGridState = rememberLazyGridState(),
+    showEmptyState: Boolean = true,
 ) {
     val shimmer = if (isLoading) rememberLoadingShimmer() else null
     val measurer = rememberTextMeasurer()
@@ -108,7 +109,7 @@ fun PosCatalogGrid(
                     items(count = 8, key = { "catalog-loading-$it" }, contentType = { "loading" }) {
                         PosCatalogLoadingCard(brush = shimmer)
                     }
-                items.isEmpty() ->
+                items.isEmpty() && showEmptyState ->
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(
                             text = "No hay artículos que coincidan con tu búsqueda",

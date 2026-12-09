@@ -38,13 +38,11 @@ interface SalesApi {
 
 internal class KtorSalesApi(private val client: HttpClient) : SalesApi {
     override suspend fun getSalesBetweenDates(start: Long, end: Long): List<SaleApiResponse> =
-        recoverWith(emptyList()) {
-            client.get(SALES_URL + "sales-between") {
-                parameter("startEpoch", start)
-                parameter("endEpoch", end)
-                parameter("timeZone", TimeZone.currentSystemDefault().id)
-            }.bodyOrThrow()
-        }
+        client.get(SALES_URL + "sales-between") {
+            parameter("startEpoch", start)
+            parameter("endEpoch", end)
+            parameter("timeZone", TimeZone.currentSystemDefault().id)
+        }.bodyOrThrow()
 
     override suspend fun registerSale(sale: Sale): SaleApiResponse =
         client.post(SALES_URL + "new") {

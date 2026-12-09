@@ -34,23 +34,28 @@ import com.lasso.lassoapp.model.SalesByProductCategoryItemApiResponse
 import com.lasso.lassoapp.screens.product_service.dialog.ProductCategoryPickerDialog
 import com.lasso.lassoapp.screens.utils.CurrentMonthDateRangePicker
 import com.lasso.lassoapp.screens.utils.FullScreenLoading
+import com.lasso.lassoapp.screens.utils.RequestFailureOverlay
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SalesByProductCategoryScreen() {
     val viewModel = koinViewModel<SalesByProductCategoryViewModel>()
-    SalesByProductCategoryScreenContent(viewModel)
+    val state = viewModel.state.collectAsState().value
+    RequestFailureOverlay(state.loadFailure, onRetry = viewModel::retryLoad) {
+        SalesByProductCategoryScreenContent(viewModel, state)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SalesByProductCategoryScreenContent(viewModel: SalesByProductCategoryViewModel) {
-    val state = viewModel.state.collectAsState()
-
+private fun SalesByProductCategoryScreenContent(
+    viewModel: SalesByProductCategoryViewModel,
+    state: SalesByProductCategoryScreenState,
+) {
     val showCategoryDialog = remember { mutableStateOf(false) }
     val selectedCategory = remember { mutableStateOf<ProductCategory?>(null) }
 
-    if (state.value.isLoading) {
+    if (state.isLoading) {
         FullScreenLoading()
     } else {
         Column {
@@ -89,7 +94,7 @@ private fun SalesByProductCategoryScreenContent(viewModel: SalesByProductCategor
 
                 ProductCategoryPickerDialog(
                     isVisible = showCategoryDialog.value,
-                    categories = state.value.productCategories,
+                    categories = state.productCategories,
                     onDismiss = { showCategoryDialog.value = false },
                     onSelect = { cat ->
                         selectedCategory.value = cat
@@ -102,7 +107,7 @@ private fun SalesByProductCategoryScreenContent(viewModel: SalesByProductCategor
                     }
                 )
 
-                state.value.categoryId?.let { categoryId ->
+                state.categoryId?.let { categoryId ->
                     CurrentMonthDateRangePicker { start, end ->
                         viewModel.setSelectedDateRange(start, end)
                         if (start != null && end != null) viewModel.getSalesBetweenDates(start, end, categoryId)
@@ -113,9 +118,9 @@ private fun SalesByProductCategoryScreenContent(viewModel: SalesByProductCategor
             Column(
                 modifier = Modifier.padding(horizontal = 8.dp).fillMaxSize()
             ) {
-                if (state.value.products.isNotEmpty()) {
+                if (state.products.isNotEmpty() && state.loadFailure == null) {
                     OutlinedTextField(
-                        value = state.value.total ?: "$0.00",
+                        value = state.total ?: "$0.00",
                         onValueChange = {},
                         readOnly = true,
                         label = {
@@ -138,7 +143,7 @@ private fun SalesByProductCategoryScreenContent(viewModel: SalesByProductCategor
                     )
 
                     OutlinedTextField(
-                        value = "${state.value.totalQuantity ?: 0} articulos",
+                        value = "${state.totalQuantity ?: 0} articulos",
                         onValueChange = {},
                         readOnly = true,
                         label = {
@@ -161,13 +166,15 @@ private fun SalesByProductCategoryScreenContent(viewModel: SalesByProductCategor
                     )
                 }
 
-                if (state.value.products.isEmpty()) {
+                if (state.products.isEmpty() && state.loadFailure == null) {
                     EmptyScreen()
                 }
 
-                LazyColumn {
-                    items(state.value.products) { product ->
-                        ProductItem(product)
+                if (state.loadFailure == null) {
+                    LazyColumn {
+                        items(state.products) { product ->
+                            ProductItem(product)
+                        }
                     }
                 }
             }

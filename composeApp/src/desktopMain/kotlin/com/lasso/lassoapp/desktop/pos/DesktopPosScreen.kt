@@ -42,6 +42,7 @@ import com.lasso.lassoapp.screens.pos.v2.header.PosHeader
 import com.lasso.lassoapp.screens.pos.v2.search_bar.PosSearchFilterBar
 import com.lasso.lassoapp.screens.product_catalog.dialog.new.NewProductServiceDialog
 import com.lasso.lassoapp.screens.utils.rememberLoadingShimmer
+import com.lasso.lassoapp.screens.utils.RequestFailureSnackbar
 import com.lasso.lassoapp.ui.theme.*
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -114,7 +115,7 @@ internal fun DesktopPosScreen(
                         ) {
                             when {
                                 shimmer != null -> items(12) { PosCatalogLoadingCard(shimmer) }
-                                items.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
+                                items.isEmpty() && state.catalogFailure == null -> item(span = { GridItemSpan(maxLineSpan) }) {
                                     Column(
                                         Modifier.fillMaxWidth().padding(vertical = 48.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
@@ -155,6 +156,7 @@ internal fun DesktopPosScreen(
                 }
             }
         }
+        RequestFailureSnackbar(state.catalogFailure, Modifier.align(Alignment.BottomCenter), onRetry = viewModel::getAvailableItems)
     }
     if (checkoutOpen) CheckoutDialogScreenV2(
         state.totalPrice,

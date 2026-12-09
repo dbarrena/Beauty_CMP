@@ -1,5 +1,6 @@
 package com.lasso.lassoapp.screens.employees
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -33,6 +33,7 @@ import com.lasso.lassoapp.screens.employees.dialog.edit.EditEmployeeDialog
 import com.lasso.lassoapp.screens.employees.dialog.new.NewEmployeeDialog
 import com.lasso.lassoapp.screens.employees.dialog.edit.DisableEmployeeConfirmationDialog
 import com.lasso.lassoapp.screens.utils.FullScreenLoading
+import com.lasso.lassoapp.screens.utils.RequestFailureOverlay
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoTextMuted
 import com.lasso.lassoapp.ui.theme.LassoTextPrimary
@@ -43,9 +44,10 @@ fun EmployeesScreen() {
     val viewModel = koinViewModel<EmployeesViewModel>()
     val state by viewModel.state.collectAsState()
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+    RequestFailureOverlay(
+        state.loadFailure,
+        onRetry = viewModel::loadEmployees,
+        modifier = Modifier.background(MaterialTheme.colorScheme.background),
     ) {
         if (state.isLoading) {
             FullScreenLoading()
@@ -122,6 +124,7 @@ fun EmployeesScreen() {
         NewEmployeeDialog(
             isLoading = state.isRegistering,
             onDismiss = { viewModel.hideNewEmployeeDialog() },
+            saveFailure = state.saveFailure,
             onRegister = { viewModel.registerEmployee(it) }
         )
     }
@@ -134,6 +137,7 @@ fun EmployeesScreen() {
                 isLoading = state.isUpdating || state.isDisabling,
                 onDismiss = { viewModel.hideEditEmployeeDialog() },
                 onDisable = viewModel::showDisableConfirmation,
+                saveFailure = state.saveFailure,
                 onEdit = { viewModel.editEmployee(it) }
             )
         }

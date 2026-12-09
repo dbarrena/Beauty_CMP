@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.data.local.session.SessionRepository
 import com.lasso.lassoapp.model.SaleApiResponse
+import com.lasso.lassoapp.screens.utils.RequestFailure
 import com.lasso.lassoapp.screens.utils.toLocalDateTimeString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -41,6 +44,7 @@ class SalesScreenViewModelV2(
 ) : ViewModel() {
     private val _state = MutableStateFlow(SalesScreenStateV2())
     val state: StateFlow<SalesScreenStateV2> = _state.asStateFlow()
+    private var loadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -55,18 +59,25 @@ class SalesScreenViewModelV2(
 
     fun loadForPeriod(period: SalesPeriodFilter) {
         if (!_state.value.canViewSales || (!_state.value.isAdmin && period != SalesPeriodFilter.Today)) return
+        loadJob?.cancel()
         val clearCustomDates = period != SalesPeriodFilter.Custom
         _state.value = _state.value.copy(
             periodFilter = period,
             selectedDateStart = if (clearCustomDates) null else _state.value.selectedDateStart,
             selectedDateEnd = if (clearCustomDates) null else _state.value.selectedDateEnd,
+            isLoading = true,
+            loadFailure = null,
+            deleteFailure = null,
         )
-        viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
-            runCatching { fetchSalesForPeriod(period) }
-                .onSuccess { applySalesResult(it) }
-                .onFailure { it.printStackTrace() }
-            _state.value = _state.value.copy(isLoading = false)
+        loadJob = viewModelScope.launch {
+            try {
+                applySalesResult(fetchSalesForPeriod(period))
+                _state.value = _state.value.copy(isLoading = false)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(isLoading = false, loadFailure = RequestFailure("No se pudieron cargar las ventas."))
+            }
         }
     }
 
@@ -74,17 +85,10 @@ class SalesScreenViewModelV2(
     fun applyCustomDateRange(start: Long?, end: Long?) {
         if (!_state.value.isAdmin || start == null || end == null) return
         _state.value = _state.value.copy(
-            periodFilter = SalesPeriodFilter.Custom,
             selectedDateStart = start,
             selectedDateEnd = end,
-            isLoading = true,
         )
-        viewModelScope.launch {
-            runCatching { fetchSalesFromPickerRange(start, end) }
-                .onSuccess { applySalesResult(it) }
-                .onFailure { it.printStackTrace() }
-            _state.value = _state.value.copy(isLoading = false)
-        }
+        loadForPeriod(SalesPeriodFilter.Custom)
     }
 
     fun reloadSales() = loadForPeriod(_state.value.periodFilter)
@@ -98,11 +102,10 @@ class SalesScreenViewModelV2(
                 if (_state.value.selectedSale?.id == saleId) {
                     _state.value = _state.value.copy(selectedSale = null)
                 }
-                runCatching { fetchSalesForPeriod(_state.value.periodFilter) }
-                    .onSuccess { applySalesResult(it) }
-                    .onFailure { it.printStackTrace() }
+                reloadSales()
+            } else {
+                _state.value = _state.value.copy(isLoading = false, deleteFailure = RequestFailure("No se pudo eliminar la venta."))
             }
-            _state.value = _state.value.copy(isLoading = false)
         }
     }
 
@@ -212,6 +215,8 @@ data class SalesScreenStateV2(
     val sales: List<SaleApiResponse> = emptyList(),
     val selectedSale: SaleApiResponse? = null,
     val isLoading: Boolean = false,
+    val loadFailure: RequestFailure? = null,
+    val deleteFailure: RequestFailure? = null,
     val selectedDateStart: Long? = null,
     val selectedDateEnd: Long? = null,
     val periodFilter: SalesPeriodFilter = SalesPeriodFilter.Today,

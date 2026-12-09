@@ -9,6 +9,7 @@ import com.lasso.lassoapp.screens.product_catalog.dialog.delete.DeleteProductCon
 import com.lasso.lassoapp.screens.product_catalog.dialog.edit.EditProductServiceDialog
 import com.lasso.lassoapp.screens.product_catalog.dialog.new.NewProductServiceDialog
 import com.lasso.lassoapp.screens.product_categories.dialog.ProductCategoryModal
+import com.lasso.lassoapp.screens.utils.RequestFailureOverlay
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -16,16 +17,19 @@ fun ProductCatalogScreen() {
     val viewModel = koinViewModel<ProductCatalogViewModel>()
     val state = viewModel.state.collectAsState()
 
-    ProductCatalogContent(
-        state = state.value,
-        onSelectTab = viewModel::setSelectedTab,
-        onProductsSearchChange = viewModel::onProductServicesSearchChange,
-        onAddProductService = { viewModel.showProductServiceDialog() },
-        onEditClick = viewModel::showProductServiceDialog,
-        onAddCategory = { viewModel.showCategoryDialog() },
-        onCategoryClick = viewModel::showCategoryDialog,
-        onDelete =  viewModel::showDeleteProductServiceConfirmation
-    )
+    val loadFailure = state.value.productsServices.loadFailure ?: state.value.categories.loadFailure
+    RequestFailureOverlay(loadFailure, onRetry = viewModel::refreshAll) {
+        ProductCatalogContent(
+            state = state.value,
+            onSelectTab = viewModel::setSelectedTab,
+            onProductsSearchChange = viewModel::onProductServicesSearchChange,
+            onAddProductService = { viewModel.showProductServiceDialog() },
+            onEditClick = viewModel::showProductServiceDialog,
+            onAddCategory = { viewModel.showCategoryDialog() },
+            onCategoryClick = viewModel::showCategoryDialog,
+            onDelete = viewModel::showDeleteProductServiceConfirmation,
+        )
+    }
 
     if (state.value.productsServices.isDeleteConfirmationDisplayed) {
         DeleteProductConfirmationDialog(

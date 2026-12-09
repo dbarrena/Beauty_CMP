@@ -77,14 +77,16 @@ fun CommissionsContent(
                     )
                 }
 
-                item {
-                    CommissionsSummaryCard(
-                        totalCommission = state.totalCommission,
-                        serviceCommission = state.serviceCommission,
-                        productCommission = state.productCommission,
-                        transactionCount = state.transactionCount,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                if (state.loadFailure == null) {
+                    item {
+                        CommissionsSummaryCard(
+                            totalCommission = state.totalCommission,
+                            serviceCommission = state.serviceCommission,
+                            productCommission = state.productCommission,
+                            transactionCount = state.transactionCount,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
                 }
 
                 item {

@@ -12,6 +12,8 @@ import com.lasso.lassoapp.model.SaleDetailEditApiRequest
 import com.lasso.lassoapp.model.SaleEditApiRequest
 import com.lasso.lassoapp.model.SalePaymentsEditApiRequest
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,9 +44,11 @@ class SaleDetailsDialogScreenViewModel(private val lassoApi: LassoApi) : ViewMod
         val saleId = _state.value.sale?.id ?: return
         viewModelScope.launch {
             runCatching {
-                val employees = async { lassoApi.getEmployees() }
-                val refreshedSale = async { lassoApi.getSale(saleId) }
-                employees.await() to refreshedSale.await()
+                coroutineScope {
+                    val employees = async { lassoApi.getEmployees() }
+                    val refreshedSale = async { lassoApi.getSale(saleId) }
+                    employees.await() to refreshedSale.await()
+                }
             }.onSuccess { (employees, refreshedSale) ->
                 _state.update {
                     if (it.sale?.id != saleId) return@update it
@@ -59,6 +63,7 @@ class SaleDetailsDialogScreenViewModel(private val lassoApi: LassoApi) : ViewMod
                     )
                 }
             }.onFailure { throwable ->
+                if (throwable is CancellationException) throw throwable
                 _state.update {
                     if (it.sale?.id != saleId) return@update it
                     it.copy(

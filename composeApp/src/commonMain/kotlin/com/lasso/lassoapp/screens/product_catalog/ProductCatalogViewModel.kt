@@ -7,6 +7,7 @@ import com.lasso.lassoapp.model.LassoItem
 import com.lasso.lassoapp.model.Product
 import com.lasso.lassoapp.model.ProductCategory
 import com.lasso.lassoapp.model.Service
+import com.lasso.lassoapp.screens.utils.RequestFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,44 +35,52 @@ class ProductCatalogViewModel(
 
     fun refreshProductServices() {
         _state.value = _state.value.copy(
-            productsServices = _state.value.productsServices.copy(isLoading = true),
+            productsServices = _state.value.productsServices.copy(isLoading = true, loadFailure = null),
         )
         viewModelScope.launch {
-            val products = lassoApi.getProducts()
-            val services = lassoApi.getServices()
-            val items = products + services
-            _state.value = _state.value.copy(
-                productsServices = _state.value.productsServices.copy(
-                    availableItems = items,
-                    filteredItems = applySearch(items, _state.value.productsServices.searchQuery),
-                    isLoading = false,
-                ),
-                categories = _state.value.categories.copy(
-                    categoryItemCounts = buildCategoryCounts(
-                        categories = _state.value.categories.availableItems,
-                        lassoItems = items,
+            try {
+                val items = lassoApi.getProducts() + lassoApi.getServices()
+                _state.value = _state.value.copy(
+                    productsServices = _state.value.productsServices.copy(
+                        availableItems = items,
+                        filteredItems = applySearch(items, _state.value.productsServices.searchQuery),
+                        isLoading = false,
                     ),
-                ),
-            )
+                    categories = _state.value.categories.copy(
+                        categoryItemCounts = buildCategoryCounts(_state.value.categories.availableItems, items),
+                    ),
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(productsServices = _state.value.productsServices.copy(
+                    isLoading = false, loadFailure = RequestFailure("No se pudieron cargar los productos y servicios."),
+                ))
+            }
         }
     }
 
     fun refreshCategories() {
         _state.value = _state.value.copy(
-            categories = _state.value.categories.copy(isLoading = true),
+            categories = _state.value.categories.copy(isLoading = true, loadFailure = null),
         )
         viewModelScope.launch {
-            val categories = lassoApi.getProductCategories()
-            _state.value = _state.value.copy(
-                categories = _state.value.categories.copy(
-                    availableItems = categories,
-                    categoryItemCounts = buildCategoryCounts(
-                        categories = categories,
-                        lassoItems = _state.value.productsServices.availableItems,
+            try {
+                val categories = lassoApi.getProductCategories()
+                _state.value = _state.value.copy(
+                    categories = _state.value.categories.copy(
+                        availableItems = categories,
+                        categoryItemCounts = buildCategoryCounts(categories, _state.value.productsServices.availableItems),
+                        isLoading = false,
                     ),
-                    isLoading = false,
-                ),
-            )
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(categories = _state.value.categories.copy(
+                    isLoading = false, loadFailure = RequestFailure("No se pudieron cargar las categorías."),
+                ))
+            }
         }
     }
 

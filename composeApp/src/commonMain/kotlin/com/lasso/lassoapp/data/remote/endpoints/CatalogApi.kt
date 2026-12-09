@@ -2,7 +2,6 @@ package com.lasso.lassoapp.data.remote.endpoints
 
 import com.lasso.lassoapp.data.remote.LASSO_API_URL
 import com.lasso.lassoapp.data.remote.bodyOrThrow
-import com.lasso.lassoapp.data.remote.recoverWith
 import com.lasso.lassoapp.model.MessageResponse
 import com.lasso.lassoapp.model.Product
 import com.lasso.lassoapp.model.ProductCategory
@@ -28,13 +27,11 @@ interface CatalogApi {
 }
 
 internal class KtorCatalogApi(private val client: HttpClient) : CatalogApi {
-    override suspend fun getServices(): List<Service> = recoverWith(emptyList()) {
+    override suspend fun getServices(): List<Service> =
         client.get(LASSO_API_URL + "services/all").bodyOrThrow()
-    }
 
-    override suspend fun getProducts(): List<Product> = recoverWith(emptyList()) {
+    override suspend fun getProducts(): List<Product> =
         client.get(LASSO_API_URL + "products/all").bodyOrThrow()
-    }
 
     override suspend fun registerProduct(product: Product): Product =
         client.post(LASSO_API_URL + "products/new") {
@@ -72,9 +69,8 @@ internal class KtorCatalogApi(private val client: HttpClient) : CatalogApi {
             setBody(product.copy(partnerId = null))
         }.bodyOrThrow<MessageResponse>().message
 
-    override suspend fun getProductCategories(): List<ProductCategory> = recoverWith(emptyList()) {
+    override suspend fun getProductCategories(): List<ProductCategory> =
         client.get(LASSO_API_URL + "product_categories/all").bodyOrThrow()
-    }
 
     override suspend fun registerProductCategory(productCategory: ProductCategory): ProductCategory =
         client.post(LASSO_API_URL + "product_categories/new") {

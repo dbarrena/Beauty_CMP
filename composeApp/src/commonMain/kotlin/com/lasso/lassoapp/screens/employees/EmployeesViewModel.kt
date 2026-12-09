@@ -3,8 +3,10 @@ package com.lasso.lassoapp.screens.employees
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lasso.lassoapp.data.remote.endpoints.EmployeesApi
+import com.lasso.lassoapp.data.remote.LassoApiException
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.EmployeeRegistrationRequest
+import com.lasso.lassoapp.screens.utils.RequestFailure
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,8 @@ data class EmployeesState(
     val isDisabling: Boolean = false,
     val isDisableConfirmationDisplayed: Boolean = false,
     val disableError: String? = null,
+    val loadFailure: RequestFailure? = null,
+    val saveFailure: RequestFailure? = null,
     val isNewEmployeeDialogDisplayed: Boolean = false,
     val selectedEmployee: Employee? = null,
     val isEditEmployeeDialogDisplayed: Boolean = false
@@ -33,20 +37,24 @@ class EmployeesViewModel(private val lassoApi: EmployeesApi) : ViewModel() {
     }
 
     fun loadEmployees() {
+        if (_state.value.isLoading) return
+        _state.value = _state.value.copy(isLoading = true, loadFailure = null)
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
             try {
                 val employees = lassoApi.getEmployees()
-                _state.value = _state.value.copy(employees = employees, isLoading = false)
-            } catch (e: Exception) {
-                e.printStackTrace()
+                _state.value = _state.value.copy(employees = employees)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(loadFailure = RequestFailure("No se pudieron cargar los empleados."))
+            } finally {
                 _state.value = _state.value.copy(isLoading = false)
             }
         }
     }
 
     fun showNewEmployeeDialog() {
-        _state.value = _state.value.copy(isNewEmployeeDialogDisplayed = true)
+        _state.value = _state.value.copy(isNewEmployeeDialogDisplayed = true, saveFailure = null)
     }
 
     fun hideNewEmployeeDialog() {
@@ -54,7 +62,7 @@ class EmployeesViewModel(private val lassoApi: EmployeesApi) : ViewModel() {
     }
 
     fun showEditEmployeeDialog(employee: Employee) {
-        _state.value = _state.value.copy(selectedEmployee = employee, isEditEmployeeDialogDisplayed = true)
+        _state.value = _state.value.copy(selectedEmployee = employee, isEditEmployeeDialogDisplayed = true, saveFailure = null)
     }
 
     fun hideEditEmployeeDialog() {
@@ -104,13 +112,16 @@ class EmployeesViewModel(private val lassoApi: EmployeesApi) : ViewModel() {
     }
 
     fun editEmployee(employee: Employee) {
+        if (_state.value.isUpdating || _state.value.isDisabling) return
+        _state.value = _state.value.copy(isUpdating = true, saveFailure = null)
         viewModelScope.launch {
-            _state.value = _state.value.copy(isUpdating = true)
             try {
                 lassoApi.editEmployee(employee)
                 onEmployeeSaved()
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(saveFailure = employeeSaveFailure(error))
             } finally {
                 _state.value = _state.value.copy(isUpdating = false)
             }
@@ -118,16 +129,24 @@ class EmployeesViewModel(private val lassoApi: EmployeesApi) : ViewModel() {
     }
 
     fun registerEmployee(request: EmployeeRegistrationRequest) {
+        if (_state.value.isRegistering) return
+        _state.value = _state.value.copy(isRegistering = true, saveFailure = null)
         viewModelScope.launch {
-            _state.value = _state.value.copy(isRegistering = true)
             try {
                 lassoApi.registerEmployee(request)
                 onEmployeeSaved()
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(saveFailure = employeeSaveFailure(error))
             } finally {
                 _state.value = _state.value.copy(isRegistering = false)
             }
         }
+    }
+
+    private fun employeeSaveFailure(error: Exception): RequestFailure {
+        val serverMessage = (error as? LassoApiException)?.takeIf { it.statusCode in 400..499 }?.message
+        return RequestFailure(serverMessage ?: "No se pudo guardar el empleado. Inténtalo de nuevo.")
     }
 }

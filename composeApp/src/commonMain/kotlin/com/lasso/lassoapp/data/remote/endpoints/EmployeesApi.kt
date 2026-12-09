@@ -2,7 +2,6 @@ package com.lasso.lassoapp.data.remote.endpoints
 
 import com.lasso.lassoapp.data.remote.LASSO_API_URL
 import com.lasso.lassoapp.data.remote.bodyOrThrow
-import com.lasso.lassoapp.data.remote.recoverWith
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.EmployeeRegistrationRequest
 import com.lasso.lassoapp.model.MessageResponse
@@ -69,9 +68,8 @@ internal class KtorEmployeesApi(private val client: HttpClient) : EmployeesApi {
             setBody(employee.copy(partnerId = null))
         }.bodyOrThrow()
 
-    override suspend fun getEmployees(): List<Employee> = recoverWith(emptyList()) {
+    override suspend fun getEmployees(): List<Employee> =
         client.get(LASSO_API_URL + "employees/all").bodyOrThrow()
-    }
 
     override suspend fun editEmployee(employee: Employee): Employee =
         client.post(LASSO_API_URL + "employees/edit/${employee.id}") {

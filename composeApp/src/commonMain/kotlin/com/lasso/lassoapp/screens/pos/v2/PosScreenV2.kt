@@ -34,6 +34,8 @@ import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.CheckoutDialogViewModel
 import com.lasso.lassoapp.screens.pos.v2.header.PosHeader
 import com.lasso.lassoapp.screens.pos.v2.search_bar.PosSearchFilterBar
 import com.lasso.lassoapp.screens.product_catalog.dialog.new.NewProductServiceDialog
+import com.lasso.lassoapp.screens.utils.RequestFailureSnackbar
+import androidx.compose.ui.Alignment
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -92,6 +94,7 @@ fun PosScreenV2(
                     state = gridState,
                     header = header,
                     isLoading = state.value.isAvailableItemsLoading,
+                    showEmptyState = state.value.catalogFailure == null,
                     items = viewModel.filteredCatalogItems(),
                     onItemClick = { item ->
                         focusManager.clearFocus()
@@ -113,6 +116,11 @@ fun PosScreenV2(
                         )
                 }
             }
+            RequestFailureSnackbar(
+                state.value.catalogFailure,
+                Modifier.align(Alignment.BottomCenter),
+                onRetry = viewModel::getAvailableItems,
+            )
         }
     }
     if (isCheckoutDialogDisplayed.value) {

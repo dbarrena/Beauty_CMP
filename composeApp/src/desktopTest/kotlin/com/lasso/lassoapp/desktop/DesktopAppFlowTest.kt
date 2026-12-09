@@ -147,9 +147,14 @@ class DesktopAppFlowTest {
             compose.onNodeWithText("No hay ventas en este periodo").assertIsDisplayed()
             compose.onNodeWithText("Esta semana").performClick()
             compose.onNodeWithText("Esta semana").assertIsSelected()
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodesWithText("No hay ventas en este periodo").fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNodeWithContentDescription("Calendario").performClick()
+            apiCalls.clear()
             compose.onNodeWithContentDescription("Ventas").performClick()
-            compose.onNodeWithText("Esta semana").assertIsSelected()
+            compose.waitUntil(timeoutMillis = 10_000) { "getSalesBetweenDates" in apiCalls }
+            compose.onNodeWithText("Hoy").assertIsSelected()
             capture("desktop-sales")
 
             compose.onNodeWithContentDescription("Más").performClick()
@@ -181,7 +186,7 @@ class DesktopAppFlowTest {
                 compose.runOnUiThread { compose.onNodeWithContentDescription("Volver a Más").performClick() }
                 compose.onNodeWithText("Más opciones").assertExists()
             }
-            // Switching top-level sections retains the Más back stack and shared screen state.
+            // Switching top-level sections retains the Más back stack.
             compose.onNodeWithText("Clientes").performScrollTo()
             compose.runOnUiThread { compose.onNodeWithText("Clientes").performClick() }
             compose.runOnUiThread { compose.onNodeWithContentDescription("Calendario").performClick() }

@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.lasso.lassoapp.screens.utils.RequestFailureOverlay
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -26,15 +27,20 @@ fun SalesScreenV2(
         return
     }
 
-    SalesScreenContentV2(
-        state = state,
-        isAdmin = state.isAdmin,
-        onBack = onBack,
-        onReloadSales = viewModel::reloadSales,
-        onClearSelectedSale = viewModel::clearSelectedSale,
-        onLoadForPeriod = viewModel::loadForPeriod,
-        onApplyCustomDateRange = viewModel::applyCustomDateRange,
-        onSetSelectedSale = viewModel::setSelectedSale,
-        onDeleteSale = viewModel::deleteSale,
-    )
+    RequestFailureOverlay(
+        state.deleteFailure ?: state.loadFailure,
+        onRetry = if (state.deleteFailure == null) viewModel::reloadSales else null,
+    ) {
+        SalesScreenContentV2(
+            state = state,
+            isAdmin = state.isAdmin,
+            onBack = onBack,
+            onReloadSales = viewModel::reloadSales,
+            onClearSelectedSale = viewModel::clearSelectedSale,
+            onLoadForPeriod = viewModel::loadForPeriod,
+            onApplyCustomDateRange = viewModel::applyCustomDateRange,
+            onSetSelectedSale = viewModel::setSelectedSale,
+            onDeleteSale = viewModel::deleteSale,
+        )
+    }
 }

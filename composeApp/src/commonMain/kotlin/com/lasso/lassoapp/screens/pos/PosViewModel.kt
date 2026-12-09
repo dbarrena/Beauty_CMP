@@ -6,7 +6,10 @@ import com.lasso.lassoapp.data.local.session.SessionRepository
 import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.model.LassoItem
 import com.lasso.lassoapp.model.ProductCategory
+import com.lasso.lassoapp.screens.utils.RequestFailure
 import com.lasso.lassoapp.utils.searchKey
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +23,7 @@ class PosViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(PosModelState())
     val state: StateFlow<PosModelState> = _state.asStateFlow()
+    private var catalogJob: Job? = null
 
     init {
         getAvailableItems()
@@ -31,17 +35,26 @@ class PosViewModel(
     }
 
     fun getAvailableItems() {
-        viewModelScope.launch {
-            _state.value = _state.value.copy(isAvailableItemsLoading = true)
-            val products = lassoApi.getProducts()
-            val services = lassoApi.getServices()
-            val categories = lassoApi.getProductCategories()
-            val items: List<LassoItem> = products + services
-            _state.value = _state.value.copy(
-                availableItems = items,
-                categories = categories,
-                isAvailableItemsLoading = false
-            )
+        catalogJob?.cancel()
+        _state.value = _state.value.copy(isAvailableItemsLoading = true, catalogFailure = null)
+        catalogJob = viewModelScope.launch {
+            try {
+                val products = lassoApi.getProducts()
+                val services = lassoApi.getServices()
+                val categories = lassoApi.getProductCategories()
+                _state.value = _state.value.copy(
+                    availableItems = products + services,
+                    categories = categories,
+                    isAvailableItemsLoading = false,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(
+                    catalogFailure = RequestFailure("Catálogo no disponible"),
+                    isAvailableItemsLoading = false,
+                )
+            }
         }
     }
 
@@ -179,6 +192,7 @@ class PosViewModel(
 data class PosModelState(
     val appointmentClient: com.lasso.lassoapp.model.Client? = null,
     val isAvailableItemsLoading: Boolean = false,
+    val catalogFailure: RequestFailure? = null,
     val availableItems: List<LassoItem> = emptyList(),
     val categories: List<ProductCategory> = emptyList(),
     val selectedPosItems: MutableList<SelectedPosItem> = mutableListOf<SelectedPosItem>(),

@@ -28,17 +28,23 @@ import com.lasso.lassoapp.model.CashClosureRecordsResponse
 import com.lasso.lassoapp.screens.utils.FullScreenLoading
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import com.lasso.lassoapp.screens.utils.RequestFailureOverlay
 
 @Composable
 fun CashClosureRecordsScreen() {
     val viewModel = koinViewModel<CashClosureRecordsScreenViewModel>()
-    CashClosureRecordsScreenContent(viewModel)
+    val state = viewModel.state.collectAsState().value
+    RequestFailureOverlay(state.loadFailure, onRetry = viewModel::getCashClosureRecords) {
+        CashClosureRecordsScreenContent(state, viewModel::setSelectedCashClosure)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CashClosureRecordsScreenContent(viewModel: CashClosureRecordsScreenViewModel) {
-    val state = viewModel.state.collectAsState()
+private fun CashClosureRecordsScreenContent(
+    state: CashClosureRecordsScreenState,
+    onSelectCashClosure: (CashClosureRecordsResponse) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val scaffoldState = rememberBottomSheetScaffoldState(
         bottomSheetState = rememberStandardBottomSheetState(
@@ -47,7 +53,7 @@ private fun CashClosureRecordsScreenContent(viewModel: CashClosureRecordsScreenV
         )
     )
 
-    if (state.value.isLoading) {
+    if (state.isLoading) {
         FullScreenLoading()
     } else {
         Column {
@@ -55,15 +61,15 @@ private fun CashClosureRecordsScreenContent(viewModel: CashClosureRecordsScreenV
                 modifier = Modifier.padding(8.dp).fillMaxSize()
             ) {
 
-                if (state.value.cashClosures.isEmpty()) {
+                if (state.cashClosures.isEmpty() && state.loadFailure == null) {
                     EmptyScreen()
                 }
 
                 LazyColumn {
-                    items(state.value.cashClosures) { cashClosure ->
+                    items(state.cashClosures) { cashClosure ->
                         CashClosureItem(cashClosure) { selectedCashClosure ->
                             println("SaleItem clicked: ${selectedCashClosure.id}")
-                            viewModel.setSelectedCashClosure(selectedCashClosure)
+                            onSelectCashClosure(selectedCashClosure)
                             scope.launch { scaffoldState.bottomSheetState.expand() }
                         }
                     }

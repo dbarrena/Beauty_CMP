@@ -33,7 +33,5 @@ internal class KtorCashClosureApi(private val client: HttpClient) : CashClosureA
     }
 
     override suspend fun getCashClosureRecords(): List<CashClosureRecordsResponse> =
-        recoverWith(emptyList()) {
-            client.get(LASSO_API_URL + "cash_closure/all").bodyOrThrow()
-        }
+        client.get(LASSO_API_URL + "cash_closure/all").bodyOrThrow()
 }

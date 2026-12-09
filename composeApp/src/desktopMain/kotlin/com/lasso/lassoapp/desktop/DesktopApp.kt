@@ -62,12 +62,9 @@ fun DesktopApp() {
                     }
                 }
             } else key(session?.accessKey) {
-                // Dispose cached screens and pending jobs when account access changes.
-                val owner = remember { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
-                DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
-                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-                    val currentSession = session
-                    if (currentSession == null) {
+                val currentSession = session
+                if (currentSession == null) {
+                    WithDesktopViewModelStore {
                         Box(Modifier.fillMaxSize().background(LassoPageBackground), contentAlignment = Alignment.Center) {
                             Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp), color = LassoSurface,
                                 modifier = Modifier.width(460.dp).fillMaxHeight(.88f)) {
@@ -78,14 +75,21 @@ fun DesktopApp() {
                                 })
                             }
                         }
-                    } else DesktopWorkspace(currentSession, onLogout = {
-                        repository.removeSession()
-                        session = null
-                    })
-                }
+                    }
+                } else DesktopWorkspace(currentSession, onLogout = {
+                    repository.removeSession()
+                    session = null
+                })
             }
         }
     }
+}
+
+@Composable
+private fun WithDesktopViewModelStore(content: @Composable () -> Unit) {
+    val owner = remember { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
+    DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
 }
 
 @Composable
@@ -98,25 +102,27 @@ private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
         DesktopNavigationRail(destination, canViewSales = session.canViewSales, onSelect = { destination = it })
         Box(Modifier.weight(1f).fillMaxHeight()) {
             screenState.SaveableStateProvider(destination.name) {
-                when (destination) {
-                    DesktopDestination.Calendar -> DesktopCalendarScreen(
-                        session, onLogout,
-                        onSubscription = { destination = DesktopDestination.Subscription },
-                        onOpenPos = { draft ->
-                            appointmentPosDraft = draft
-                            destination = DesktopDestination.PointOfSale
-                        })
-                    DesktopDestination.PointOfSale -> DesktopPosScreen(appointmentPosDraft, onAppointmentLoaded = { appointmentPosDraft = null })
-                    DesktopDestination.Sales -> SalesScreenV2(onBack = { destination = DesktopDestination.Calendar })
-                    DesktopDestination.More -> DesktopMoreRoute(
-                        onLoggedOut = { scope.launch { onLogout() } },
-                        onBranchChanged = { destination = DesktopDestination.Calendar },
-                    )
-                    DesktopDestination.Subscription -> DesktopSubscriptionRoute(
-                        session,
-                        onCalendar = { destination = DesktopDestination.Calendar },
-                        onLogout = onLogout
-                    )
+                WithDesktopViewModelStore {
+                    when (destination) {
+                        DesktopDestination.Calendar -> DesktopCalendarScreen(
+                            session, onLogout,
+                            onSubscription = { destination = DesktopDestination.Subscription },
+                            onOpenPos = { draft ->
+                                appointmentPosDraft = draft
+                                destination = DesktopDestination.PointOfSale
+                            })
+                        DesktopDestination.PointOfSale -> DesktopPosScreen(appointmentPosDraft, onAppointmentLoaded = { appointmentPosDraft = null })
+                        DesktopDestination.Sales -> SalesScreenV2(onBack = { destination = DesktopDestination.Calendar })
+                        DesktopDestination.More -> DesktopMoreRoute(
+                            onLoggedOut = { scope.launch { onLogout() } },
+                            onBranchChanged = { destination = DesktopDestination.Calendar },
+                        )
+                        DesktopDestination.Subscription -> DesktopSubscriptionRoute(
+                            session,
+                            onCalendar = { destination = DesktopDestination.Calendar },
+                            onLogout = onLogout
+                        )
+                    }
                 }
             }
         }

@@ -6,6 +6,7 @@ import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.model.CommissionCalculationResponse
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.screens.sales.v2.SalesPeriodFilter
+import com.lasso.lassoapp.screens.utils.RequestFailure
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,7 @@ import kotlin.time.ExperimentalTime
 
 data class CommissionsState(
     val isLoading: Boolean = false,
+    val loadFailure: RequestFailure? = null,
     val employees: List<Employee> = emptyList(),
     val selectedEmployee: Employee? = null,
     val commissions: List<CommissionCalculationResponse> = emptyList(),
@@ -53,14 +55,23 @@ class CommissionsViewModel(private val lassoApi: LassoApi) : ViewModel() {
 
     private fun loadEmployees() {
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
-            val employees = lassoApi.getEmployees()
-            _state.value = _state.value.copy(
-                employees = employees,
-                selectedEmployee = employees.firstOrNull(),
-                isLoading = false
-            )
-            loadCommissions()
+            _state.value = _state.value.copy(isLoading = true, loadFailure = null)
+            try {
+                val employees = lassoApi.getEmployees()
+                _state.value = _state.value.copy(
+                    employees = employees,
+                    selectedEmployee = employees.firstOrNull(),
+                    isLoading = false,
+                )
+                loadCommissions()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    loadFailure = RequestFailure("No se pudieron cargar los empleados.")
+                )
+            }
         }
     }
 
@@ -91,7 +102,7 @@ class CommissionsViewModel(private val lassoApi: LassoApi) : ViewModel() {
     }
 
     fun reloadCommissions() {
-        loadCommissions()
+        if (_state.value.selectedEmployee == null) loadEmployees() else loadCommissions()
     }
 
     private fun loadCommissions() {
@@ -100,10 +111,17 @@ class CommissionsViewModel(private val lassoApi: LassoApi) : ViewModel() {
         val range = getEpochRangeForPeriod(period)
         calculationJob?.cancel()
         _state.value = _state.value.copy(
-            isLoading = true, commissions = emptyList(), reportPeriodStart = null, reportPeriodEnd = null,
-            totalCommission = 0.0, serviceCommission = 0.0, productCommission = 0.0, transactionCount = 0,
+            isLoading = true,
+            loadFailure = null,
+            commissions = emptyList(),
+            reportPeriodStart = null,
+            reportPeriodEnd = null,
+            totalCommission = 0.0,
+            serviceCommission = 0.0,
+            productCommission = 0.0,
+            transactionCount = 0,
         )
-        
+
         calculationJob = viewModelScope.launch {
             runCatching {
                 lassoApi.calculateCommissions(employeeId, range.first, range.second)
@@ -112,21 +130,25 @@ class CommissionsViewModel(private val lassoApi: LassoApi) : ViewModel() {
                 val serviceComm = result.sumOf { it.serviceCommission }
                 val productComm = result.sumOf { it.productCommission }
                 val transCount = result.sumOf { it.products.size + it.services.size }
-                
+
                 _state.value = _state.value.copy(
                     commissions = result,
                     totalCommission = totalComm,
                     serviceCommission = serviceComm,
                     productCommission = productComm,
                     transactionCount = transCount,
-                    reportPeriodStart = Instant.fromEpochMilliseconds(range.first).toLocalDateTime(TimeZone.currentSystemDefault()).date,
-                    reportPeriodEnd = Instant.fromEpochMilliseconds(range.second - 1).toLocalDateTime(TimeZone.currentSystemDefault()).date,
+                    reportPeriodStart = Instant.fromEpochMilliseconds(range.first)
+                        .toLocalDateTime(TimeZone.currentSystemDefault()).date,
+                    reportPeriodEnd = Instant.fromEpochMilliseconds(range.second - 1)
+                        .toLocalDateTime(TimeZone.currentSystemDefault()).date,
                     isLoading = false
                 )
             }.onFailure {
                 if (it is CancellationException) throw it
-                it.printStackTrace()
-                _state.value = _state.value.copy(isLoading = false)
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    loadFailure = RequestFailure("No se pudieron cargar las comisiones.")
+                )
             }
         }
     }
@@ -137,14 +159,22 @@ class CommissionsViewModel(private val lassoApi: LassoApi) : ViewModel() {
         return when (period) {
             SalesPeriodFilter.Today -> {
                 val today = todayLocal()
-                Pair(today.atStartOfDayIn(tz).toEpochMilliseconds(), today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds())
+                Pair(
+                    today.atStartOfDayIn(tz).toEpochMilliseconds(),
+                    today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds()
+                )
             }
+
             SalesPeriodFilter.ThisWeek -> {
                 val today = todayLocal()
                 val monday = today.minus(DatePeriod(days = daysSinceMonday(today.dayOfWeek)))
                 val nextMonday = monday.plus(DatePeriod(days = 7))
-                Pair(monday.atStartOfDayIn(tz).toEpochMilliseconds(), nextMonday.atStartOfDayIn(tz).toEpochMilliseconds())
+                Pair(
+                    monday.atStartOfDayIn(tz).toEpochMilliseconds(),
+                    nextMonday.atStartOfDayIn(tz).toEpochMilliseconds()
+                )
             }
+
             SalesPeriodFilter.ThisMonth -> {
                 val today = todayLocal()
                 val firstDay = LocalDate(today.year, today.month, 1)
@@ -153,21 +183,31 @@ class CommissionsViewModel(private val lassoApi: LassoApi) : ViewModel() {
                 } else {
                     LocalDate(today.year, Month.entries[today.month.ordinal + 1], 1)
                 }
-                Pair(firstDay.atStartOfDayIn(tz).toEpochMilliseconds(), firstDayNextMonth.atStartOfDayIn(tz).toEpochMilliseconds())
+                Pair(
+                    firstDay.atStartOfDayIn(tz).toEpochMilliseconds(),
+                    firstDayNextMonth.atStartOfDayIn(tz).toEpochMilliseconds()
+                )
             }
+
             SalesPeriodFilter.Custom -> {
                 val start = _state.value.selectedDateStart
                 val end = _state.value.selectedDateEnd
                 if (start != null && end != null) {
-                    val startLocalDate = Instant.fromEpochMilliseconds(start).toLocalDateTime(TimeZone.UTC).date
-                    val endLocalDate = Instant.fromEpochMilliseconds(end).toLocalDateTime(TimeZone.UTC).date
+                    val startLocalDate =
+                        Instant.fromEpochMilliseconds(start).toLocalDateTime(TimeZone.UTC).date
+                    val endLocalDate =
+                        Instant.fromEpochMilliseconds(end).toLocalDateTime(TimeZone.UTC).date
                     Pair(
                         startLocalDate.atStartOfDayIn(tz).toEpochMilliseconds(),
-                        endLocalDate.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds()
+                        endLocalDate.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz)
+                            .toEpochMilliseconds()
                     )
                 } else {
                     val today = todayLocal()
-                    Pair(today.atStartOfDayIn(tz).toEpochMilliseconds(), today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds())
+                    Pair(
+                        today.atStartOfDayIn(tz).toEpochMilliseconds(),
+                        today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds()
+                    )
                 }
             }
         }
@@ -176,7 +216,8 @@ class CommissionsViewModel(private val lassoApi: LassoApi) : ViewModel() {
     @OptIn(ExperimentalTime::class)
     private fun todayLocal(): LocalDate {
         val ms = Clock.System.now().toEpochMilliseconds()
-        return Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.currentSystemDefault()).date
+        return Instant.fromEpochMilliseconds(ms)
+            .toLocalDateTime(TimeZone.currentSystemDefault()).date
     }
 
     private fun daysSinceMonday(day: DayOfWeek): Int =

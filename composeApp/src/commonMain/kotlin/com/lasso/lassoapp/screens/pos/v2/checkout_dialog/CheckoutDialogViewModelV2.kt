@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.lasso.lassoapp.data.local.session.SessionRepository
 import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.model.Client
+import com.lasso.lassoapp.screens.utils.RequestFailure
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.Payment
 import com.lasso.lassoapp.model.Sale
@@ -59,8 +60,17 @@ class CheckoutDialogViewModelV2 internal constructor(private val repository: Che
     /** Visibility is separate from request lifetime. Never reset a pending or failed submission. */
     fun beginCheckout(initialClient: Client? = null) {
         if (resumeSubmission || _state.value.isSubmitting || _state.value.completion != null) return
+        _state.value = CheckoutDialogState(selectedClient = initialClient)
+        loadEmployees()
+    }
+
+    fun retryEmployeeLoad() {
+        if (_state.value.employeeLoadFailure != null && !_state.value.isLoading) loadEmployees()
+    }
+
+    private fun loadEmployees() {
         optionsJob?.cancel()
-        _state.value = CheckoutDialogState(isLoading = true, selectedClient = initialClient)
+        _state.update { it.copy(isLoading = true, employeeLoadFailure = null) }
         optionsJob =
             viewModelScope.launch {
                 try {
@@ -78,8 +88,8 @@ class CheckoutDialogViewModelV2 internal constructor(private val repository: Che
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (error: Exception) {
-                    _state.update { it.copy(isLoading = false, error = error.message) }
+                } catch (_: Exception) {
+                    _state.update { it.copy(isLoading = false, employeeLoadFailure = RequestFailure("No se pudieron cargar los empleados.")) }
                 }
             }
     }
@@ -92,7 +102,7 @@ class CheckoutDialogViewModelV2 internal constructor(private val repository: Che
     fun navigateToRegisterDiscount() = navigate(CheckoutStep.Discount)
 
     private fun navigate(step: CheckoutStep) {
-        if (!_state.value.isLoading) {
+        if (!_state.value.isLoading && _state.value.employeeLoadFailure == null) {
             resumeSubmission = false
             _state.update {
                 it.copy(
@@ -199,6 +209,7 @@ class CheckoutDialogViewModelV2 internal constructor(private val repository: Che
         val isLoading: Boolean = false,
         val isSubmitting: Boolean = false,
         val error: String? = null,
+        val employeeLoadFailure: RequestFailure? = null,
         val employees: List<Employee> = emptyList(),
         val selectedEmployee: Employee? = null,
         val canSelectEmployee: Boolean = false,

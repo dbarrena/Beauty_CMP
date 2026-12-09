@@ -101,8 +101,10 @@ class ProductServiceDialogViewModel(
             try {
                 val categories = lassoApi.getProductCategories()
                 _state.value = _state.value.copy(productCategories = categories)
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(isLoading = false)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(error = "No se pudieron cargar las categorías.")
             }
         }
     }

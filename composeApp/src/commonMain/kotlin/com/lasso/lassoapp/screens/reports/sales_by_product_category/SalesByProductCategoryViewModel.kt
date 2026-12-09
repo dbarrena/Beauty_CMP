@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.model.ProductCategory
 import com.lasso.lassoapp.model.SalesByProductCategoryItemApiResponse
+import com.lasso.lassoapp.screens.utils.RequestFailure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,14 +28,14 @@ class SalesByProductCategoryViewModel(private val lassoApi: LassoApi) : ViewMode
     val state: StateFlow<SalesByProductCategoryScreenState> = _state.asStateFlow()
 
     init {
-        _state.value = _state.value.copy(isLoading = true)
         getProductCategories()
     }
 
     @OptIn(ExperimentalTime::class)
     fun getSalesBetweenDates(start: Long, end: Long, categoryId: Int) {
         _state.value = _state.value.copy(
-            isLoading = true
+            isLoading = true,
+            loadFailure = null,
         )
 
         val tz = TimeZone.currentSystemDefault() // adapts to device's timezone
@@ -50,13 +52,19 @@ class SalesByProductCategoryViewModel(private val lassoApi: LassoApi) : ViewMode
             .toEpochMilliseconds()
 
         viewModelScope.launch {
-            lassoApi.getSalesByProductCategory(startUtc, endUtc, categoryId)?.let { sales ->
+            try {
+                val sales = checkNotNull(lassoApi.getSalesByProductCategory(startUtc, endUtc, categoryId))
                 _state.value = _state.value.copy(
                     total = sales.totalRevenue,
                     totalQuantity = sales.totalQuantity,
                     products = sales.products,
-                    isLoading = false
                 )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(loadFailure = RequestFailure("No se pudo cargar el reporte de ventas."))
+            } finally {
+                _state.value = _state.value.copy(isLoading = false)
             }
         }
     }
@@ -66,14 +74,28 @@ class SalesByProductCategoryViewModel(private val lassoApi: LassoApi) : ViewMode
     }
 
     fun getProductCategories() {
+        _state.value = _state.value.copy(isLoading = true, loadFailure = null)
         viewModelScope.launch {
             try {
                 val categories = lassoApi.getProductCategories()
-                _state.value = _state.value.copy(productCategories = categories, isLoading = false)
-            } catch (e: Exception) {
+                _state.value = _state.value.copy(productCategories = categories)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(loadFailure = RequestFailure("No se pudieron cargar las categorías."))
+            } finally {
                 _state.value = _state.value.copy(isLoading = false)
             }
         }
+    }
+
+    fun retryLoad() {
+        val state = _state.value
+        val category = state.categoryId
+        val start = state.selectedDateStart
+        val end = state.selectedDateEnd
+        if (category != null && start != null && end != null) getSalesBetweenDates(start, end, category)
+        else getProductCategories()
     }
 
     fun setSelectedCategory(category: ProductCategory) {
@@ -101,6 +123,7 @@ data class SalesByProductCategoryScreenState(
     val categoryId: Int? = null,
     val products: List<SalesByProductCategoryItemApiResponse> = emptyList(),
     val isLoading: Boolean = false,
+    val loadFailure: RequestFailure? = null,
     val productCategories: List<ProductCategory> = emptyList(),
     val selectedDateStart: Long? = null,
     val selectedDateEnd: Long? = null

@@ -2,6 +2,7 @@ package com.lasso.lassoapp.screens.product_catalog
 
 import com.lasso.lassoapp.model.LassoItem
 import com.lasso.lassoapp.model.ProductCategory
+import com.lasso.lassoapp.screens.utils.RequestFailure
 
 enum class ProductCatalogTab {
     PRODUCTS_SERVICES,
@@ -24,6 +25,7 @@ data class ProductServicesTabState(
     val isDialogDisplayed: Boolean = false,
     val isDeleteConfirmationDisplayed: Boolean = false,
     val isLoading: Boolean = false,
+    val loadFailure: RequestFailure? = null,
 )
 
 data class CategoriesTabState(
@@ -32,4 +34,5 @@ data class CategoriesTabState(
     val selectedItem: ProductCategory? = null,
     val isDialogDisplayed: Boolean = false,
     val isLoading: Boolean = false,
+    val loadFailure: RequestFailure? = null,
 )

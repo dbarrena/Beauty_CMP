@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lasso.lassoapp.model.EmployeeRegistrationRequest
 import com.lasso.lassoapp.screens.employees.dialog.EmployeeConfigurationFields
+import com.lasso.lassoapp.screens.utils.RequestFailure
+import com.lasso.lassoapp.screens.utils.RequestFailureSnackbar
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoSurfaceVariant
 import com.lasso.lassoapp.ui.theme.LassoTextMuted
@@ -57,6 +59,7 @@ import com.lasso.lassoapp.ui.theme.LassoTextPrimary
 fun NewEmployeeDialog(
     isLoading: Boolean = false,
     onDismiss: () -> Unit,
+    saveFailure: RequestFailure? = null,
     onRegister: (EmployeeRegistrationRequest) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
@@ -291,6 +294,7 @@ fun NewEmployeeDialog(
                     }
                 }
 
+                RequestFailureSnackbar(saveFailure, Modifier.align(Alignment.TopCenter))
                 if (!isLoading) {
                     IconButton(
                         onClick = onDismiss,

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -23,6 +24,7 @@ import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.payment_method.Checkout
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.register_discount.RegisterDiscountContent
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.success.CheckoutSaleSuccessContent
 import com.lasso.lassoapp.screens.utils.LassoDialogFrame
+import com.lasso.lassoapp.screens.utils.RequestFailureSnackbar
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -115,6 +117,11 @@ fun CheckoutFlowDialog(
                     }
                 }
             }
+            RequestFailureSnackbar(
+                state.employeeLoadFailure,
+                Modifier.align(Alignment.BottomCenter),
+                onRetry = viewModel::retryEmployeeLoad,
+            )
         }
     }
 }

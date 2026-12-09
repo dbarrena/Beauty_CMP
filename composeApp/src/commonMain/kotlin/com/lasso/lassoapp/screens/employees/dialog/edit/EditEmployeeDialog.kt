@@ -52,6 +52,8 @@ import androidx.compose.ui.window.Dialog
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.screens.employees.dialog.EmployeeConfigurationFields
 import com.lasso.lassoapp.screens.employees.dialog.new.EmployeeField
+import com.lasso.lassoapp.screens.utils.RequestFailure
+import com.lasso.lassoapp.screens.utils.RequestFailureSnackbar
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoSurfaceVariant
 import com.lasso.lassoapp.ui.theme.LassoTextMuted
@@ -64,6 +66,7 @@ fun EditEmployeeDialog(
     isLoading: Boolean = false,
     onDismiss: () -> Unit,
     onDisable: () -> Unit,
+    saveFailure: RequestFailure? = null,
     onEdit: (Employee) -> Unit
 ) {
     var name by remember { mutableStateOf(employee.name) }
@@ -323,6 +326,7 @@ fun EditEmployeeDialog(
                     }
                 }
 
+                RequestFailureSnackbar(saveFailure, Modifier.align(Alignment.TopCenter))
                 if (!isLoading) {
                     IconButton(
                         onClick = onDismiss,
