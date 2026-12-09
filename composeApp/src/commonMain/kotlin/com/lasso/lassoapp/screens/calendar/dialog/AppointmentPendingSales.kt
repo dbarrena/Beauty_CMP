@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,33 +29,50 @@ internal fun AppointmentPendingSales(
     sales: List<SaleApiResponse>,
     enabled: Boolean,
     onSaleClick: (SaleApiResponse) -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color,
 ) {
-    val pending = sales.filter { it.pendingAmount > 0 }
-    if (pending.isEmpty()) return
     Surface(
-        modifier = Modifier.fillMaxWidth().testTag("appointment-pending-sales"),
+        modifier = modifier.fillMaxWidth().testTag("appointment-pending-sales"),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, LassoDivider),
-        color = LassoSurface,
+        border = BorderStroke(1.dp, LassoPrimary),
+        color = containerColor,
     ) {
         Column {
-            Column(Modifier.fillMaxWidth().background(LassoPrimary.copy(alpha = .10f)).padding(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(LassoPrimary.copy(alpha = .08f))
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.size(48.dp)
+                        .background(LassoPrimary.copy(alpha = .14f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text("Ventas pendientes", fontWeight = FontWeight.Bold,
-                        color = LassoTextPrimary, modifier = Modifier.weight(1f))
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Saldo pendiente", fontSize = 12.sp, color = LassoGray)
-                        Text(pending.sumOf { it.pendingAmount }.formatCurrency(true),
-                            color = LassoPrimaryDark, fontWeight = FontWeight.Bold)
-                    }
+                    Icon(Icons.Outlined.Payments, contentDescription = null, tint = LassoPrimary)
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        "Ventas pendientes",
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LassoTextPrimary,
+                    )
+                    Text(
+                        "Registra abonos de pago a las ventas pendientes.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LassoGray,
+                    )
                 }
             }
-            pending.forEachIndexed { index, sale ->
-                if (index > 0) HorizontalDivider(color = LassoDivider)
+            sales.forEach { sale ->
+                HorizontalDivider(color = LassoDivider)
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .clickable(enabled = enabled, onClickLabel = "Agregar pago a venta del ${sale.createdAt.toLocalDateString()}") { onSaleClick(sale) }

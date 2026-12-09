@@ -33,8 +33,14 @@ class PendingSalePaymentsTest {
     @Test fun appointmentOpensExistingSaleAndAddsOnlyNewPayment() = runPaymentFlow(1000, 1100)
     @Test fun smallDialogSupportsPartialPaymentAndSettlement() = runPaymentFlow(390, 844)
     @Test fun appointmentHidesPendingSalesWithoutPermission() = runPaymentFlow(1000, 1100, canViewSales = false)
+    @Test fun cartCanCreateNewSaleWhileBalanceIsPending() = runPaymentFlow(390, 844, chooseNewSale = true)
 
-    private fun runPaymentFlow(width: Int, height: Int, canViewSales: Boolean = true) = runDesktopComposeUiTest(width = width, height = height) {
+    private fun runPaymentFlow(
+        width: Int,
+        height: Int,
+        canViewSales: Boolean = true,
+        chooseNewSale: Boolean = false,
+    ) = runDesktopComposeUiTest(width = width, height = height) {
         val client = Client(4, "Mariana", partnerId = 7)
         val service = Service("Coloración y corte", id = 3, price = "100.00", commissionPercentage = null)
         var sale = SaleApiResponse(1048, "$100.00", discountAmount = "$10.00", clientId = 4,
@@ -43,6 +49,7 @@ class PendingSalePaymentsTest {
             payments = listOf(PaymentApiResponse(id = 10, total = "$40.00", paymentType = "cash", cashClosureId = 3)),
             netTotal = "$90.00", paidTotal = "$40.00", balanceDue = "$50.00", isPaid = false)
         val additions = mutableListOf<SalePaymentsAddApiRequest>()
+        var posOpenCount = 0
         val saleDate = sale.createdAt.toLocalDateString()
         val api = Proxy.newProxyInstance(LassoApi::class.java.classLoader, arrayOf(LassoApi::class.java)) { proxy, method, args ->
             when (method.name) {
@@ -80,6 +87,7 @@ class PendingSalePaymentsTest {
                                     employees = listOf(Employee(1, "Ana", "ana@example.test", role = "administrador", partnerId = 7, updatedAt = null)),
                                     services = listOf(service), initialDate = LocalDate(2026, 12, 7),
                                     isSaving = false, isDeleting = false, onDismiss = {}, onEditClient = {}, onResult = {}, onDelete = {},
+                                    onOpenPos = { posOpenCount++ },
                                     canViewPendingSales = canViewSales,
                                     onSalePaymentsUpdated = { appointment = appointment.withUpdatedSale(it) })
                             }
@@ -87,13 +95,33 @@ class PendingSalePaymentsTest {
                     }
                 }
             }
+            onNodeWithContentDescription("Cobrar cita").assertIsDisplayed().performClick()
             if (!canViewSales) {
                 onNodeWithText("Notas (opcional)").assertExists()
                 onNodeWithText("Ventas pendientes").assertDoesNotExist()
                 onNodeWithText(saleDate).assertDoesNotExist()
+                onNodeWithText("El cliente tiene ventas pendientes").assertDoesNotExist()
+                assertEquals(1, posOpenCount)
                 return@runDesktopComposeUiTest
             }
-            onNodeWithText(saleDate).performScrollTo().assertIsDisplayed()
+            onNodeWithText("El cliente tiene ventas pendientes").assertIsDisplayed()
+            assertEquals(0, posOpenCount)
+            if (chooseNewSale) {
+                capture("appointment-sale-choice-$width.png")
+                onNodeWithContentDescription("Cerrar opciones de venta").performClick()
+                onNodeWithText("El cliente tiene ventas pendientes").assertDoesNotExist()
+                assertEquals(0, posOpenCount)
+                onNodeWithContentDescription("Cobrar cita").performClick()
+                onNodeWithText("Crear nueva venta").performClick()
+                onNodeWithText("El cliente tiene ventas pendientes").assertDoesNotExist()
+                assertEquals(1, posOpenCount)
+                return@runDesktopComposeUiTest
+            }
+            onNodeWithText("Registrar pago").performClick()
+            onNodeWithText("Ventas pendientes").assertIsDisplayed()
+            onNodeWithText(saleDate).assertIsDisplayed()
+            assertEquals(0, posOpenCount)
+            onNodeWithText("Notas (opcional)").performScrollTo()
             assertTrue(onNodeWithText("Notas (opcional)").fetchSemanticsNode().boundsInRoot.top <
                 onNodeWithText("Ventas pendientes").fetchSemanticsNode().boundsInRoot.top)
             assertTrue(onAllNodes(hasText("|", substring = true)).fetchSemanticsNodes().isEmpty())
@@ -123,6 +151,9 @@ class PendingSalePaymentsTest {
             onNodeWithText(saleDate).assertDoesNotExist()
             assertEquals(0.0, sale.pendingAmount)
             assertEquals(listOf(Payment(30.0, "cash")), additions.last().payments)
+            onNodeWithContentDescription("Cobrar cita").performClick()
+            onNodeWithText("El cliente tiene ventas pendientes").assertDoesNotExist()
+            assertEquals(1, posOpenCount)
         } finally { owner.viewModelStore.clear(); app.close() }
     }
 
