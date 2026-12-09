@@ -519,6 +519,7 @@ class CalendarScreenViewModel(
             try {
                 val session =
                     sessionRepository.getSession() ?: error("No se encontró una sesión activa.")
+                _state.value = _state.value.copy(canViewSales = session.canViewSales)
                 // The server still scopes the returned calendar data; UI access comes from the refreshed session.
                 val response = lassoApi.getAppointmentCalendar(range.first, range.second)
                 if (_state.value.selectedDate != originalDate || _state.value.viewMode != viewMode) return@launch
@@ -585,6 +586,7 @@ class CalendarScreenViewModel(
 
 data class CalendarScreenState(
     val canManageFullCalendar: Boolean = false,
+    val canViewSales: Boolean = false,
     val currentEmployeeId: Int? = null,
     val isLoading: Boolean = false,
     val hasLoadedCalendar: Boolean = false,

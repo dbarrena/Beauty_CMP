@@ -57,6 +57,7 @@ fun AppointmentDialog(
     onResult: (AppointmentWriteRequest) -> Unit,
     onDelete: () -> Unit,
     onOpenPos: ((AppointmentPosDraft) -> Unit)? = null,
+    canViewPendingSales: Boolean = false,
     onSalePaymentsUpdated: (SaleApiResponse) -> Unit = {},
 ) {
     val formState =
@@ -72,7 +73,7 @@ fun AppointmentDialog(
     val isBusy = isSaving || isDeleting
     var showDatePicker by remember { mutableStateOf(false) }
     var showServiceSearch by remember { mutableStateOf(false) }
-    var pendingSale by remember(appointment?.id) { mutableStateOf<SaleApiResponse?>(null) }
+    var pendingSale by remember(appointment?.id, canViewPendingSales) { mutableStateOf<SaleApiResponse?>(null) }
     val posServices = formState.selectedServices.mapNotNull { selected ->
         services.firstOrNull { it.id == selected.id }
     }
@@ -190,7 +191,7 @@ fun AppointmentDialog(
                 onNotesChanged = formState::updateNotes,
             )
 
-            if (appointment != null && formState.selectedClientId != null &&
+            if (canViewPendingSales && appointment != null && formState.selectedClientId != null &&
                 formState.selectedClientId == appointment.client?.id && appointment.pendingSales.isNotEmpty()
             ) {
                 AppointmentFormSpacer()

@@ -186,7 +186,7 @@ internal fun EmployeeEditor(
         }
         AdminToggle("Empleado activo", active, !state.saving) { active = it }
         AdminToggle(
-            "Puede ver ventas",
+            "Puede ver ventas del día",
             sales || role == "administrador",
             !state.saving && role != "administrador"
         ) { sales = it }

@@ -32,8 +32,9 @@ import kotlin.test.*
 class PendingSalePaymentsTest {
     @Test fun appointmentOpensExistingSaleAndAddsOnlyNewPayment() = runPaymentFlow(1000, 1100)
     @Test fun smallDialogSupportsPartialPaymentAndSettlement() = runPaymentFlow(390, 844)
+    @Test fun appointmentHidesPendingSalesWithoutPermission() = runPaymentFlow(1000, 1100, canViewSales = false)
 
-    private fun runPaymentFlow(width: Int, height: Int) = runDesktopComposeUiTest(width = width, height = height) {
+    private fun runPaymentFlow(width: Int, height: Int, canViewSales: Boolean = true) = runDesktopComposeUiTest(width = width, height = height) {
         val client = Client(4, "Mariana", partnerId = 7)
         val service = Service("Coloración y corte", id = 3, price = "100.00", commissionPercentage = null)
         var sale = SaleApiResponse(1048, "$100.00", discountAmount = "$10.00", clientId = 4,
@@ -79,11 +80,18 @@ class PendingSalePaymentsTest {
                                     employees = listOf(Employee(1, "Ana", "ana@example.test", role = "administrador", partnerId = 7, updatedAt = null)),
                                     services = listOf(service), initialDate = LocalDate(2026, 12, 7),
                                     isSaving = false, isDeleting = false, onDismiss = {}, onEditClient = {}, onResult = {}, onDelete = {},
+                                    canViewPendingSales = canViewSales,
                                     onSalePaymentsUpdated = { appointment = appointment.withUpdatedSale(it) })
                             }
                         }
                     }
                 }
+            }
+            if (!canViewSales) {
+                onNodeWithText("Notas (opcional)").assertExists()
+                onNodeWithText("Ventas pendientes").assertDoesNotExist()
+                onNodeWithText(saleDate).assertDoesNotExist()
+                return@runDesktopComposeUiTest
             }
             onNodeWithText(saleDate).performScrollTo().assertIsDisplayed()
             assertTrue(onNodeWithText("Notas (opcional)").fetchSemanticsNode().boundsInRoot.top <

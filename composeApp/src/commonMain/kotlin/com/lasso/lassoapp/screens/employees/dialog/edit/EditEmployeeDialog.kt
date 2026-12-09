@@ -229,7 +229,8 @@ fun EditEmployeeDialog(
                             onCanViewFullCalendarChange = { canViewFullCalendar = it },
                             allowOverlappingAppointments = allowOverlappingAppointments,
                             onAllowOverlappingAppointmentsChange = { allowOverlappingAppointments = it },
-                            enabled = !isLoading
+                            enabled = !isLoading,
+                            isAdministrator = role.equals("administrador", ignoreCase = true),
                         )
                     }
                     Spacer(modifier = Modifier.height(32.dp))
