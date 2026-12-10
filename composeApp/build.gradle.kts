@@ -109,8 +109,8 @@ android {
         applicationId = "com.lasso.lassoapp"
         minSdk = 24
         targetSdk = 36
-        versionCode = 20
-        versionName = "1.5.9"
+        versionCode = 22
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {
@@ -149,7 +149,7 @@ compose.desktop {
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb)
             packageName = "Lasso"
-            packageVersion = "1.5.9"
+            packageVersion = "1.6.0"
             // Compose also uses this icon for the Dock when launching the Gradle run task.
             macOS { iconFile.set(project.file("desktopIcons/lasso.icns")) }
             windows { iconFile.set(project.file("desktopIcons/lasso.ico")) }

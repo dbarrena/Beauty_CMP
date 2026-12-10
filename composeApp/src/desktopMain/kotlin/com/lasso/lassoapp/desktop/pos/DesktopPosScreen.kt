@@ -14,9 +14,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
@@ -24,7 +22,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,8 @@ import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.CheckoutDialogViewModel
 import com.lasso.lassoapp.screens.pos.v2.header.PosHeader
 import com.lasso.lassoapp.screens.pos.v2.search_bar.PosSearchFilterBar
 import com.lasso.lassoapp.screens.product_catalog.dialog.new.NewProductServiceDialog
+import com.lasso.lassoapp.screens.utils.DialogContentScaffold
+import com.lasso.lassoapp.screens.utils.LassoDialogFrame
 import com.lasso.lassoapp.screens.utils.rememberLoadingShimmer
 import com.lasso.lassoapp.screens.utils.RequestFailureSnackbar
 import com.lasso.lassoapp.ui.theme.*
@@ -289,46 +293,99 @@ private fun DesktopPosEditDialog(
     var price by remember(item) { mutableStateOf(item.price.toString()) }
     val parsedQuantity = quantity.toIntOrNull()
     val parsedPrice = price.toDoubleOrNull()
-    val valid =
-        parsedQuantity != null && parsedQuantity > 0 && parsedPrice != null && parsedPrice.isFinite() && parsedPrice >= 0
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Editar selección") },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(item.lassoItem.name)
-                OutlinedTextField(
-                    quantity,
-                    { quantity = it },
-                    label = { Text("Cantidad") },
-                    singleLine = true,
-                    isError = parsedQuantity == null || parsedQuantity <= 0,
-                    modifier = Modifier.fillMaxWidth()
+    val quantityValid = parsedQuantity != null && parsedQuantity > 0
+    val priceValid = parsedPrice != null && parsedPrice.isFinite() && parsedPrice >= 0
+
+    LassoDialogFrame(onDismiss = onDismiss, shape = RoundedCornerShape(16.dp)) {
+        DialogContentScaffold(
+            onClose = onDismiss,
+            header = {
+                Text(
+                    "Editar selección",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                 )
-                OutlinedTextField(
-                    price,
-                    { price = it },
-                    label = { Text("Precio") },
-                    singleLine = true,
-                    isError = parsedPrice == null || !parsedPrice.isFinite() || parsedPrice < 0,
-                    modifier = Modifier.fillMaxWidth()
+            },
+            actions = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            if (quantityValid && priceValid) {
+                                onSave(item.copy(quantity = parsedQuantity, price = parsedPrice))
+                            }
+                        },
+                        enabled = quantityValid && priceValid,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(20.dp),
+                    ) {
+                        Text("Confirmar cambios", fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    ) {
+                        Text("Cancelar", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            },
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    item.lassoItem.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                DesktopPosEditField(
+                    label = "Cantidad",
+                    value = quantity,
+                    onValueChange = { quantity = it },
+                    isError = !quantityValid,
+                )
+                DesktopPosEditField(
+                    label = "Precio",
+                    value = price,
+                    onValueChange = { price = it },
+                    isError = !priceValid,
                 )
             }
-        },
-        confirmButton = {
-            Button(
-                enabled = valid,
-                onClick = {
-                    if (valid) onSave(
-                        item.copy(
-                            quantity = parsedQuantity,
-                            price = parsedPrice
-                        )
-                    )
-                }) { Text("Confirmar cambios") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } })
+        }
+    }
+}
+
+@Composable
+private fun DesktopPosEditField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    isError: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+            singleLine = true,
+            isError = isError,
+            shape = RoundedCornerShape(20.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = colors.surfaceVariant,
+                unfocusedContainerColor = colors.surfaceVariant,
+                errorContainerColor = colors.surfaceVariant,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+        )
+    }
 }
