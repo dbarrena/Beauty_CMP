@@ -36,12 +36,13 @@ class DesktopSubscriptionScreenTest {
                         null,
                         onCalendar = { calendar++ },
                         onRefresh = {},
-                        onLogout = {},
                         onPremium = { upgrades++ },
                         onContact = { contacts++ })
                 }
             }
         }
+        onNodeWithText("Cuenta").assertDoesNotExist()
+        onNodeWithContentDescription("Cuenta").assertDoesNotExist()
         onNodeWithText("Te quedan 10 ventas de tu prueba gratuita").assertIsDisplayed()
         onNodeWithText("$200").assertIsDisplayed()
         capture("trial-reference")
@@ -68,7 +69,6 @@ class DesktopSubscriptionScreenTest {
                         {},
                         {},
                         {},
-                        {},
                         {})
                 }
             }
@@ -86,7 +86,7 @@ class DesktopSubscriptionScreenTest {
                     DesktopSubscriptionScreen(
                         session, SalesUsage(120, null, null, true),
                         DesktopBillingStatus("stripe", "active"),
-                        false, false, null, null, {}, {}, {}, {}, {})
+                        false, false, null, null, {}, {}, {}, {})
                 }
             }
         }

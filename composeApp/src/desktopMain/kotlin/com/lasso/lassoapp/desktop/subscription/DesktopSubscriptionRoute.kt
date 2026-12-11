@@ -14,7 +14,7 @@ import java.beans.PropertyChangeListener
 import java.net.URI
 
 @Composable
-internal fun DesktopSubscriptionRoute(session: Session, onCalendar: () -> Unit, onLogout: suspend () -> Unit) {
+internal fun DesktopSubscriptionRoute(session: Session, onCalendar: () -> Unit) {
     val client = koinInject<HttpClient>()
     val api = remember(client) { KtorDesktopBillingApi(client) }
     val scope = rememberCoroutineScope()
@@ -49,13 +49,7 @@ internal fun DesktopSubscriptionRoute(session: Session, onCalendar: () -> Unit, 
         uriHandler.openUri(uri.toString())
     }
     DesktopSubscriptionScreen(session, usage, status, loading, busy, error, notice,
-        onCalendar = onCalendar, onRefresh = { revision++ }, onLogout = {
-            scope.launch {
-                try { onLogout() }
-                catch (exception: CancellationException) { throw exception }
-                catch (exception: Exception) { error = exception.message ?: "No se pudo cerrar la sesión." }
-            }
-        },
+        onCalendar = onCalendar, onRefresh = { revision++ },
         onPremium = {
             if (!busy && !loading) {
                 busy = true

@@ -9,7 +9,9 @@ three-day views, pinned column headers, scrollbars, and direct mouse dragging.
 Login, calendar, point of sale, and subscription plans are available. Sign in with an existing
 Lasso account; the app uses the same backend as the mobile app.
 
-Open **Suscripción** from the calendar's account menu.
+Open **Suscripción** using the Lasso double-S icon in the navigation rail.
+Trial accounts see a dismissible startup notice on desktop with their remaining
+sales and a link to the Premium plan.
 Calendar, point of sale, and subscription share the workspace navigation rail;
 switching screens preserves the calendar filters and the current POS cart.
 Trial usage comes from `sales/usage`; administrators can open Stripe Checkout or

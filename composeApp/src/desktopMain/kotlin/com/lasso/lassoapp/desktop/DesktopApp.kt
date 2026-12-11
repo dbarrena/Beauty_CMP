@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import com.lasso.lassoapp.desktop.calendar.DesktopCalendarScreen
 import com.lasso.lassoapp.desktop.pos.DesktopPosScreen
 import com.lasso.lassoapp.desktop.subscription.DesktopSubscriptionRoute
+import com.lasso.lassoapp.desktop.subscription.DesktopTrialNoticeRoute
 import lassoapp.composeapp.generated.resources.Res
 import lassoapp.composeapp.generated.resources.lasso_desktop_login
 import org.jetbrains.compose.resources.imageResource
@@ -53,6 +54,7 @@ fun DesktopApp() {
                 sessionError = exception.message ?: "No se pudo cargar la sesión."
             }
         }
+        var trialNoticeDismissed by remember(session?.token, session?.partnerId, session?.employeeId) { mutableStateOf(false) }
         Surface(Modifier.fillMaxSize(), color = LassoPageBackground) {
             if (!ready) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -76,7 +78,8 @@ fun DesktopApp() {
                             }
                         }
                     }
-                } else DesktopWorkspace(currentSession, onLogout = {
+                } else DesktopWorkspace(currentSession, showTrialNotice = !trialNoticeDismissed,
+                    onDismissTrialNotice = { trialNoticeDismissed = true }, onLogout = {
                     repository.removeSession()
                     session = null
                 })
@@ -93,16 +96,30 @@ private fun WithDesktopViewModelStore(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
+private fun DesktopWorkspace(
+    session: Session, showTrialNotice: Boolean, onDismissTrialNotice: () -> Unit, onLogout: suspend () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var destination by remember { mutableStateOf(DesktopDestination.Calendar) }
     val screenState = rememberSaveableStateHolder()
+    val screenOwners = remember {
+        DesktopDestination.entries.associateWith {
+            object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
+        }
+    }
+    DisposableEffect(screenOwners) {
+        onDispose { screenOwners.values.forEach { it.viewModelStore.clear() } }
+    }
     var appointmentPosDraft by remember { mutableStateOf<AppointmentPosDraft?>(null) }
+    if (showTrialNotice) DesktopTrialNoticeRoute(
+        onDismiss = onDismissTrialNotice,
+        onPremium = { onDismissTrialNotice(); destination = DesktopDestination.Subscription },
+    )
     Row(Modifier.fillMaxSize()) {
         DesktopNavigationRail(destination, canViewSales = session.canViewSales, onSelect = { destination = it })
         Box(Modifier.weight(1f).fillMaxHeight()) {
             screenState.SaveableStateProvider(destination.name) {
-                WithDesktopViewModelStore {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides screenOwners.getValue(destination)) {
                     when (destination) {
                         DesktopDestination.Calendar -> DesktopCalendarScreen(
                             session, onLogout,
@@ -120,7 +137,6 @@ private fun DesktopWorkspace(session: Session, onLogout: suspend () -> Unit) {
                         DesktopDestination.Subscription -> DesktopSubscriptionRoute(
                             session,
                             onCalendar = { destination = DesktopDestination.Calendar },
-                            onLogout = onLogout
                         )
                     }
                 }

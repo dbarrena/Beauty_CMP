@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lasso.lassoapp.data.remote.endpoints.SalesUsage
-import com.lasso.lassoapp.desktop.DesktopLassoLogo
 import com.lasso.lassoapp.model.room.Session
 import com.lasso.lassoapp.ui.theme.*
 
@@ -35,33 +34,12 @@ internal fun DesktopSubscriptionScreen(
     notice: String?,
     onCalendar: () -> Unit,
     onRefresh: () -> Unit,
-    onLogout: () -> Unit,
     onPremium: () -> Unit,
     onContact: () -> Unit,
 ) {
     val premium = usage?.limit == null && usage != null
     Box(Modifier.fillMaxSize().background(LassoPageBackground)) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().height(80.dp).background(Color.White).padding(horizontal = 40.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                DesktopLassoLogo(Modifier.width(145.dp).height(46.dp))
-                Spacer(Modifier.weight(1f))
-                var accountOpen by remember { mutableStateOf(false) }
-                Box {
-                    Surface(onClick = { accountOpen = true }, color = LassoPrimary.copy(alpha = .18f), shape = CircleShape,
-                        modifier = Modifier.size(44.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.PersonOutline, "Cuenta", tint = LassoPrimaryDark) }
-                    }
-                    DropdownMenu(accountOpen, onDismissRequest = { accountOpen = false }) {
-                        Text(session.employeeName, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = FontWeight.SemiBold)
-                        Text(session.partnerName, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = LassoGray)
-                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                        DropdownMenuItem(text = { Text("Calendario") }, onClick = { accountOpen = false; onCalendar() })
-                        DropdownMenuItem(text = { Text("Cerrar sesión") }, onClick = { accountOpen = false; onLogout() })
-                    }
-                }
-            }
-            HorizontalDivider(color = LassoDivider)
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val narrow = maxWidth < 1050.dp
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -69,9 +47,6 @@ internal fun DesktopSubscriptionScreen(
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.widthIn(max = 1120.dp).fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Cuenta", color = LassoGray, fontSize = 14.sp)
-                            Text("  /  ", color = LassoTextMuted)
-                            Text("Suscripción", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = onRefresh, enabled = !loading && !busy) {
                                 Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp))

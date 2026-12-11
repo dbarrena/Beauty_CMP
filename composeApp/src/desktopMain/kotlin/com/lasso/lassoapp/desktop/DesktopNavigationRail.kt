@@ -56,7 +56,7 @@ internal fun DesktopNavigationRail(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         DesktopDestination.entries.filter {
-            it != DesktopDestination.Subscription && (it != DesktopDestination.Sales || canViewSales)
+            it != DesktopDestination.Sales || canViewSales
         }.forEach { destination ->
             val active = selected == destination
             TooltipBox(
