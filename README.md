@@ -72,6 +72,30 @@ The MSI is written to `composeApp/build/compose/binaries/main/msi/`.
 Windows installer sources and its isolated verification script are in
 `composeApp/installer/windows/`.
 
+To build the Microsoft Store MSIX on Windows with JDK 17:
+
+```powershell
+.\gradlew.bat :composeApp:packageMsix
+```
+
+Install the Windows SDK's MSIX packaging tools first, or set `MAKEAPPX_PATH` to
+the SDK's x64 `makeappx.exe`. The script also discovers SDK tools extracted under
+`composeApp/build/tools/windows-sdk/`. It packages the desktop app and bundled
+Java runtime directly, without running the MSI installer. The output is
+`composeApp/build/compose/binaries/main/msix/Lasso-<version>.0-x64.msix`.
+The Store version follows the desktop version with a final zero component.
+This package targets x64 Windows 10 version 2004 and later.
+
+The manifest in `composeApp/installer/msix/` uses the reserved `Lasso App` display
+name, `Lasso.LassoApp` Store identity and publisher. Upload the unsigned `.msix` to that product's
+**Packages** section in Partner Center; Microsoft signs Store distribution.
+Local installation needs a separate test signing or developer registration step.
+Before submitting, test the packaged app's login, calendar, POS, subscription
+checkout and saved session. In the submission's restricted capability explanation,
+describe `runFullTrust` as required to run the Kotlin/JVM desktop app and its bundled
+Java runtime as the current user. Store certification and listing requirements
+still apply.
+
 Dragging currently changes time within the same day and employee, matching mobile.
 Calendar times follow the device's system timezone, also matching mobile.
 

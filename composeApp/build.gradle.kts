@@ -159,6 +159,23 @@ compose.desktop {
 }
 
 if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+    tasks.register<Exec>("packageMsix") {
+        group = "distribution"
+        description = "Build an unsigned x64 MSIX for the Lasso Microsoft Store product."
+        dependsOn("createDistributable")
+        val appImage = layout.buildDirectory.dir("compose/binaries/main/app/Lasso")
+        val output = layout.buildDirectory.dir("compose/binaries/main/msix")
+        val version = compose.desktop.application.nativeDistributions.packageVersion!!
+        inputs.dir(appImage)
+        inputs.dir("installer/msix")
+        inputs.file("src/desktopMain/composeResources/drawable/lasso_app_icon.png")
+        inputs.property("packageVersion", version)
+        inputs.property("makeAppxPath", System.getenv("MAKEAPPX_PATH") ?: "auto")
+        outputs.file(output.map { it.file("Lasso-$version.0-x64.msix") })
+        commandLine("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+            file("installer/msix/PackageMsix.ps1"), "-AppImage", appImage.get().asFile,
+            "-Version", version, "-OutputDir", output.get().asFile)
+    }
     afterEvaluate {
         val installerResources = layout.buildDirectory.dir("installer/windows")
         val prepareWindowsInstaller = tasks.register<Exec>("prepareWindowsInstaller") {
