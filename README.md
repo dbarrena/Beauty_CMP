@@ -83,7 +83,10 @@ To build the Microsoft Store MSIX on Windows with JDK 17:
 ```
 
 Install the Windows SDK's MSIX packaging tools first, or set `MAKEAPPX_PATH` to
-the SDK's x64 `makeappx.exe`. The script also discovers SDK tools extracted under
+the SDK's x64 `makeappx.exe` (with `makepri.exe` in the same directory).
+The package includes scaled and transparent unplated icon variants and a resource
+index so Windows does not add a colored plate behind the taskbar/app-list logo.
+The script also discovers SDK tools extracted under
 `composeApp/build/tools/windows-sdk/`. It packages the desktop app and bundled
 Java runtime directly, without running the MSI installer. The output is
 `composeApp/build/compose/binaries/main/msix/Lasso-<version>.0-x64.msix`.

@@ -34,6 +34,10 @@ if (-not $MakeAppxPath) {
 if (-not $MakeAppxPath -or -not (Test-Path -LiteralPath $MakeAppxPath)) {
     throw 'Install the Windows SDK (MSIX tools), or set MAKEAPPX_PATH to its x64 makeappx.exe.'
 }
+$MakePriPath = Join-Path (Split-Path -Parent $MakeAppxPath) 'makepri.exe'
+if (-not (Test-Path -LiteralPath $MakePriPath)) {
+    throw 'The Windows SDK must include makepri.exe alongside makeappx.exe to index icon variants.'
+}
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 $OutputDir = (Resolve-Path -LiteralPath $OutputDir).Path
@@ -48,11 +52,25 @@ $manifest = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'AppxManifest.xml'))
 $iconPath = Join-Path $PSScriptRoot '../../src/desktopMain/composeResources/drawable/lasso_app_icon.png'
 $icon = [Drawing.Image]::FromFile([IO.Path]::GetFullPath($iconPath))
 try {
-    foreach ($asset in @(
+    $assets = @(
         @{ Name = 'StoreLogo'; Size = 50 },
         @{ Name = 'Square44x44Logo'; Size = 44 },
         @{ Name = 'Square150x150Logo'; Size = 150 }
-    )) {
+    )
+    # Base PNGs cover 100%; additional scales keep Start tiles sharp at higher DPI.
+    foreach ($scale in @(125, 150, 200, 400)) {
+        foreach ($base in @(@{ Name = 'StoreLogo'; Size = 50 }, @{ Name = 'Square44x44Logo'; Size = 44 }, @{ Name = 'Square150x150Logo'; Size = 150 })) {
+            $assets += @{ Name = "$($base.Name).scale-$scale"; Size = [int][Math]::Ceiling($base.Size * $scale / 100) }
+        }
+    }
+    # Windows uses these for taskbar and app-list icons. Unplated variants prevent
+    # Windows from drawing an accent-colored square behind the circular artwork.
+    foreach ($size in @(16, 20, 24, 32, 40, 44, 48, 64, 96, 256)) {
+        foreach ($suffix in @('', '_altform-unplated', '_altform-lightunplated')) {
+            $assets += @{ Name = "Square44x44Logo.targetsize-$size$suffix"; Size = $size }
+        }
+    }
+    foreach ($asset in $assets) {
         $bitmap = [Drawing.Bitmap]::new($asset.Size, $asset.Size)
         $graphics = [Drawing.Graphics]::FromImage($bitmap)
         try {
@@ -71,6 +89,17 @@ try {
 } finally {
     $icon.Dispose()
 }
+
+# Asset qualifiers only take effect when registered in the package resource index.
+$priConfig = Join-Path $OutputDir ('priconfig-' + [Guid]::NewGuid().ToString('N') + '.xml')
+& $MakePriPath createconfig /cf $priConfig /dq es-MX /o
+if ($LASTEXITCODE -ne 0) { throw 'MakePri could not create the resource configuration.' }
+# This is a single MSIX, not a bundle with separate scale/language resource packs.
+[xml]$priSettings = [IO.File]::ReadAllText($priConfig)
+$null = $priSettings.resources.RemoveChild($priSettings.resources.packaging)
+$priSettings.Save($priConfig)
+& $MakePriPath new /pr $stage /cf $priConfig /mn (Join-Path $stage 'AppxManifest.xml') /of (Join-Path $stage 'resources.pri') /o
+if ($LASTEXITCODE -ne 0) { throw 'MakePri could not index the package icon variants.' }
 
 $packagePath = Join-Path $OutputDir "Lasso-$packageVersion-x64.msix"
 # MakeAppx performs manifest and package validation; do not disable it with /nv.

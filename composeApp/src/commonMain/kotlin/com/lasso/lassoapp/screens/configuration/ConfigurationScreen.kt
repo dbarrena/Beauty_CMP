@@ -245,7 +245,7 @@ fun ConfigurationScreenContent(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "LASSO v1.6.0 (22)",
+                    text = "LASSO v1.6.1 (23)",
                     style = MaterialTheme.typography.bodySmall,
                     color = LassoTextMuted
                 )
