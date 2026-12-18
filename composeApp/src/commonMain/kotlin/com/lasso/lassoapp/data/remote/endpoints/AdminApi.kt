@@ -44,6 +44,9 @@ data class AdminEmployee(
     @SerialName("is_displayed_on_calendar") val isDisplayedOnCalendar: Boolean,
     @SerialName("can_view_full_calendar") val canViewFullCalendar: Boolean = false,
     @SerialName("allow_overlapping_appointments") val allowOverlappingAppointments: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault
+    @SerialName("can_see_clients") val canSeeClients: Boolean = false,
 )
 
 @Serializable
@@ -54,6 +57,9 @@ data class AdminEmployeeInput(
     @SerialName("can_view_full_calendar") val canViewFullCalendar: Boolean,
     @SerialName("allow_overlapping_appointments") val allowOverlappingAppointments: Boolean,
     val password: String? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault
+    @SerialName("can_see_clients") val canSeeClients: Boolean = false,
 )
 
 interface AdminApi {

@@ -126,6 +126,7 @@ internal fun EmployeeEditor(
     var password by remember(employee?.id) { mutableStateOf("") }
     var role by remember(employee?.id) { mutableStateOf(if (employee?.role == "administrador") "administrador" else "empleado") }
     var active by remember(employee?.id) { mutableStateOf(employee?.disabled != true) }
+    var clients by remember(employee?.id) { mutableStateOf(employee?.canSeeClients ?: false) }
     var sales by remember(employee?.id) { mutableStateOf(employee?.canSeeSales ?: false) }
     var calendar by remember(employee?.id) {
         mutableStateOf(
@@ -156,7 +157,7 @@ internal fun EmployeeEditor(
             calendar,
             fullCalendar,
             overlaps,
-            password.ifEmpty { null })
+            password.ifEmpty { null }, canSeeClients = clients)
     )
     AdminForm(
         if (employee == null) "Nuevo empleado" else "Empleado y permisos",
@@ -190,6 +191,7 @@ internal fun EmployeeEditor(
             sales || role == "administrador",
             !state.saving && role != "administrador"
         ) { sales = it }
+        AdminToggle("Puede ver clientes y clientes inactivos", clients || role == "administrador", !state.saving && role != "administrador") { clients = it }
         AdminToggle("Visible en el calendario", calendar, !state.saving) { calendar = it }
         AdminToggle(
             "Puede ver y modificar el calendario completo",

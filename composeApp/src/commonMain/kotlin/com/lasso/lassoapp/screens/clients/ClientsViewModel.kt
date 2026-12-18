@@ -117,7 +117,7 @@ class ClientsViewModel(private val lassoApi: LassoApi) : ViewModel() {
     }
 
     private suspend fun refreshClients() {
-        val clients = lassoApi.getClients()
+        val clients = lassoApi.getClientDirectory()
         val query = _state.value.searchQuery
         _state.value = _state.value.copy(
             clients = clients,

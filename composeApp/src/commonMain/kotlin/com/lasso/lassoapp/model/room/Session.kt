@@ -16,9 +16,13 @@ data class Session(
     @ColumnInfo(defaultValue = "0") val canSeeSales: Boolean = false,
     @ColumnInfo(defaultValue = "0") val canViewFullCalendar: Boolean = false,
     @ColumnInfo(defaultValue = "0") val allowOverlappingAppointments: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val canSeeClients: Boolean = false,
 ) {
+    val canViewClients: Boolean
+        get() = isAdmin || canSeeClients
+
     val accessKey: List<Any>
-        get() = listOf(partnerId, employeeId, employeeRole, canSeeSales, canViewFullCalendar, allowOverlappingAppointments)
+        get() = listOf(partnerId, employeeId, employeeRole, canSeeClients, canSeeSales, canViewFullCalendar, allowOverlappingAppointments)
 
     val canViewSales: Boolean
         get() = isAdmin || canSeeSales

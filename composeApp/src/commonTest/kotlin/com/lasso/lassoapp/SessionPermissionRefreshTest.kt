@@ -43,7 +43,7 @@ class SessionPermissionRefreshTest {
     }
 
     private val admin = Employee(8, "Ana", "ana@example.test", role = "administrador", partnerId = 7, updatedAt = null)
-    private val employee = admin.copy(role = "empleado", canSeeSales = true,
+    private val employee = admin.copy(role = "empleado", canSeeClients = true, canSeeSales = true,
         canViewFullCalendar = true, allowOverlappingAppointments = true)
 
     @Test
@@ -66,6 +66,7 @@ class SessionPermissionRefreshTest {
             assertEquals(true, model.state.value.isLoggedIn)
             assertNotEquals(oldKey, model.state.value.session?.accessKey)
             assertEquals("token", repository.getToken())
+            assertTrue(repository.getSession()!!.canViewClients)
             assertTrue(repository.getSession()!!.canSeeSales)
             assertTrue(repository.getSession()!!.canViewFullCalendar)
             assertTrue(repository.getSession()!!.canManageFullCalendar)
@@ -87,11 +88,12 @@ class SessionPermissionRefreshTest {
         assertEquals(writes, dao.writes)
         assertEquals(revision, repository.sessionChanges.value)
         val oldKey = repository.getSession()!!.accessKey
-        repository.refreshPermissions(Api { employee.copy(canViewFullCalendar = false, canSeeSales = false,
+        repository.refreshPermissions(Api { employee.copy(canViewFullCalendar = false, canSeeClients = false, canSeeSales = false,
             allowOverlappingAppointments = false) })
         assertNotEquals(oldKey, repository.getSession()!!.accessKey)
         assertFalse(repository.getSession()!!.canViewFullCalendar)
         assertFalse(repository.getSession()!!.canManageFullCalendar)
+        assertFalse(repository.getSession()!!.canViewClients)
         assertFalse(repository.getSession()!!.canSeeSales)
         assertFalse(repository.getSession()!!.allowOverlappingAppointments)
     }

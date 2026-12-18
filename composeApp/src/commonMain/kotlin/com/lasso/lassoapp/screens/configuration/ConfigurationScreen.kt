@@ -64,6 +64,7 @@ fun ConfigurationScreen(
         onConfigurationNavigation = onConfigurationNavigation,
         isAdmin = state.value.session?.isAdmin ?: false,
         isMaster = state.value.isMaster,
+        canViewClients = state.value.session?.canViewClients == true,
     )
 }
 
@@ -73,6 +74,7 @@ fun ConfigurationScreenContent(
     onConfigurationNavigation: (ConfigurationScreenRoutes) -> Unit,
     isAdmin: Boolean,
     isMaster: Boolean = false,
+    canViewClients: Boolean = isAdmin,
 ) {
     val scrollState = rememberScrollState()
 
@@ -135,15 +137,6 @@ fun ConfigurationScreenContent(
                         onClick = { /* No-op */ }
                     )*/
 
-                    /*ConfigurationTile(
-                        title = "Historial de ventas",
-                        subtitle = "Consulta y gestiona tus ventas",
-                        icon = Icons.Default.History,
-                        containerColor = LassoSecondary.copy(alpha = 0.1f),
-                        iconTint = LassoSecondary,
-                        onClick = { /* No-op */ }
-                    )*/
-
                     // Disabled until corte de caja is ready
                     /*ConfigurationTile(
                         title = "Caja",
@@ -155,16 +148,8 @@ fun ConfigurationScreenContent(
                     )*/
                 }
 
-                // Disabled until mi perfil and notificaciones is ready
-                /*ConfigurationTile(
-                    title = "Mi perfil",
-                    subtitle = "Datos personales y contraseña",
-                    icon = Icons.Default.Person,
-                    containerColor = LassoPrimary.copy(alpha = 0.1f),
-                    iconTint = LassoPrimary,
-                    onClick = { /* No-op */ }
-                )
-
+                // Disabled until notificaciones is ready
+                /*
                 ConfigurationTile(
                     title = "Notificaciones",
                     subtitle = "Citas y recordatorios",
@@ -195,6 +180,9 @@ fun ConfigurationScreenContent(
                         onClick = { onConfigurationNavigation(ConfigurationScreenRoutes.EMPLOYEES) }
                     )
 
+                }
+
+                if (isAdmin || canViewClients) {
                     ConfigurationTile(
                         title = "Clientes",
                         subtitle = "Administra tus clientes",
@@ -213,6 +201,9 @@ fun ConfigurationScreenContent(
                         onClick = { onConfigurationNavigation(ConfigurationScreenRoutes.INACTIVE_CLIENTS) }
                     )
 
+                }
+
+                if (isAdmin) {
                     ConfigurationTile(
                         title = "Productos y servicios",
                         subtitle = "Administra tu catálogo",

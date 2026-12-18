@@ -131,6 +131,7 @@ private fun DesktopWorkspace(
                         DesktopDestination.PointOfSale -> DesktopPosScreen(appointmentPosDraft, onAppointmentLoaded = { appointmentPosDraft = null })
                         DesktopDestination.Sales -> SalesScreenV2(onBack = { destination = DesktopDestination.Calendar })
                         DesktopDestination.More -> DesktopMoreRoute(
+                            canViewClients = session.canViewClients,
                             onLoggedOut = { scope.launch { onLogout() } },
                             onBranchChanged = { destination = DesktopDestination.Calendar },
                         )

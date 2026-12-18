@@ -50,6 +50,7 @@ import com.lasso.lassoapp.screens.commissions.CommissionsScreen
 import com.lasso.lassoapp.screens.cash_closure.create.CashClosureScreen
 import com.lasso.lassoapp.screens.cash_closure.records.CashClosureRecordsScreen
 import com.lasso.lassoapp.screens.clients.ClientsScreen
+import com.lasso.lassoapp.screens.clients.inactive.InactiveClientsScreen
 import com.lasso.lassoapp.screens.configuration.ConfigurationScreen
 import com.lasso.lassoapp.screens.configuration.ConfigurationScreenRoutes
 import com.lasso.lassoapp.screens.home.v2.HomeScreenV2
@@ -413,10 +414,10 @@ private fun AppContent(viewModel: AppViewModel) {
                         com.lasso.lassoapp.screens.admin.AdminScreen()
                     }
                     composable<ClientsDestination> {
-                        ClientsScreen()
+                        if (state.value.session?.canViewClients == true) ClientsScreen()
                     }
                     composable<InactiveClientsDestination> {
-                        com.lasso.lassoapp.screens.clients.inactive.InactiveClientsScreen()
+                        if (state.value.session?.canViewClients == true) InactiveClientsScreen()
                     }
                     composable<CommissionsDestination> {
                         CommissionsScreen()

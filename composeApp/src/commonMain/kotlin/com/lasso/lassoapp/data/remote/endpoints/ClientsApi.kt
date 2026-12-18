@@ -14,6 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 
 interface ClientsApi {
+    suspend fun getClientDirectory(): List<Client> = getClients()
     suspend fun getClients(): List<Client>
     suspend fun getInactiveClients(startEpoch: Long, endEpoch: Long, serviceId: Int? = null): List<Client>
     suspend fun registerClient(request: ClientWriteRequest): Client
@@ -27,6 +28,9 @@ internal class KtorClientsApi(private val client: HttpClient) : ClientsApi {
             parameter("endEpoch", endEpoch)
             serviceId?.let { parameter("serviceId", it) }
         }.bodyOrThrow()
+
+    override suspend fun getClientDirectory(): List<Client> =
+        client.get(LASSO_API_URL + "clients/directory").bodyOrThrow()
 
     override suspend fun getClients(): List<Client> =
         client.get(LASSO_API_URL + "clients/all").bodyOrThrow()

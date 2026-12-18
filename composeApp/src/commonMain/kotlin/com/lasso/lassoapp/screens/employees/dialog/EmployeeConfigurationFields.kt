@@ -73,6 +73,8 @@ fun EmployeeConfigurationFields(
     onCalendarColorChange: (String?) -> Unit,
     isDisplayedOnCalendar: Boolean,
     onDisplayedOnCalendarChange: (Boolean) -> Unit,
+    canSeeClients: Boolean,
+    onCanSeeClientsChange: (Boolean) -> Unit,
     canSeeSales: Boolean,
     onCanSeeSalesChange: (Boolean) -> Unit,
     canViewFullCalendar: Boolean,
@@ -103,6 +105,7 @@ fun EmployeeConfigurationFields(
             Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = LassoTextMuted)
         }
         ConfigurationSwitch("Mostrar en calendario", isDisplayedOnCalendar, enabled, onDisplayedOnCalendarChange)
+        ConfigurationSwitch("Puede ver clientes y clientes inactivos", isAdministrator || canSeeClients, enabled && !isAdministrator, onCanSeeClientsChange)
         ConfigurationSwitch("Puede ver ventas del día", isAdministrator || canSeeSales, enabled && !isAdministrator, onCanSeeSalesChange)
         ConfigurationSwitch(
             "Puede ver y modificar el calendario completo",

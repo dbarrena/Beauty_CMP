@@ -41,7 +41,10 @@ data class Employee(
     val canViewFullCalendar: Boolean = false,
 
     @SerialName("allow_overlapping_appointments")
-    val allowOverlappingAppointments: Boolean = false
+    val allowOverlappingAppointments: Boolean = false,
+
+    @SerialName("can_see_clients")
+    val canSeeClients: Boolean = false
 )
 
 @Serializable
@@ -73,7 +76,12 @@ data class EmployeeRegistrationRequest(
     val canViewFullCalendar: Boolean,
 
     @SerialName("allow_overlapping_appointments")
-    val allowOverlappingAppointments: Boolean
+    val allowOverlappingAppointments: Boolean,
+
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault
+    @SerialName("can_see_clients")
+    val canSeeClients: Boolean = false
 )
 
 @Serializable

@@ -75,7 +75,7 @@ class DesktopAppFlowTest {
                     ))
                 }
                 "getEmployees" -> listOf(employee)
-                "getClients", "getServices", "getInactiveClients", "getProducts", "getProductCategories", "calculateCommissions", "getSalesBetweenDates" -> emptyList<Any>()
+                "getClients", "getClientDirectory", "getServices", "getInactiveClients", "getProducts", "getProductCategories", "calculateCommissions", "getSalesBetweenDates" -> emptyList<Any>()
                 else -> error("Unexpected call: ${method.name}")
             }
         } as LassoApi
@@ -168,7 +168,7 @@ class DesktopAppFlowTest {
                 "Perfil" to "getProfile",
                 "Administracion Lasso" to "getAdminPartners",
                 "Empleados" to "getEmployees",
-                "Clientes" to "getClients",
+                "Clientes" to "getClientDirectory",
                 "Clientes inactivos" to "getInactiveClients",
                 "Productos y servicios" to "getProducts",
                 "Comisiones" to "calculateCommissions",

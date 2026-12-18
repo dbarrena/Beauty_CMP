@@ -25,6 +25,7 @@ class EmployeeRegistrationTest {
 
         assertEquals(JsonNull, body["calendar_color"])
         assertEquals("true", body["is_displayed_on_calendar"]?.jsonPrimitive?.content)
+        assertEquals("false", body["can_see_clients"]?.jsonPrimitive?.content)
         assertEquals("false", body["can_see_sales"]?.jsonPrimitive?.content)
         assertEquals("false", body["can_view_full_calendar"]?.jsonPrimitive?.content)
         assertEquals("false", body["allow_overlapping_appointments"]?.jsonPrimitive?.content)
@@ -35,13 +36,14 @@ class EmployeeRegistrationTest {
         val request = EmployeeRegistrationRequest(
             "Ana", "ana@example.com", "123456", "empleado",
             productCommissionPercentage = "0", serviceCommissionPercentage = "0",
-            calendarColor = "#00D1AD", isDisplayedOnCalendar = false, canSeeSales = true,
+            calendarColor = "#00D1AD", isDisplayedOnCalendar = false, canSeeClients = true, canSeeSales = true,
             canViewFullCalendar = true, allowOverlappingAppointments = true
         )
         val body = Json.parseToJsonElement(Json.encodeToString(request)).jsonObject
 
         assertEquals("#00D1AD", body["calendar_color"]?.jsonPrimitive?.content)
         assertEquals("false", body["is_displayed_on_calendar"]?.jsonPrimitive?.content)
+        assertEquals("true", body["can_see_clients"]?.jsonPrimitive?.content)
         assertEquals("true", body["can_see_sales"]?.jsonPrimitive?.content)
         assertEquals("true", body["can_view_full_calendar"]?.jsonPrimitive?.content)
         assertEquals("true", body["allow_overlapping_appointments"]?.jsonPrimitive?.content)
@@ -53,6 +55,7 @@ class EmployeeRegistrationTest {
         val employee = Json.decodeFromString<Employee>(legacy)
         assertEquals(null, employee.calendarColor)
         assertEquals(true, employee.isDisplayedOnCalendar)
+        assertEquals(false, employee.canSeeClients)
         assertEquals(false, employee.canSeeSales)
         assertEquals(false, employee.canViewFullCalendar)
         assertEquals(false, employee.allowOverlappingAppointments)

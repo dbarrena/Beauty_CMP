@@ -26,6 +26,7 @@ class SessionRepository(
             employeeName = employee.name,
             employeeRole = employee.role,
             token = token,
+            canSeeClients = employee.canSeeClients,
             canSeeSales = employee.canSeeSales,
             canViewFullCalendar = employee.canViewFullCalendar,
             allowOverlappingAppointments = employee.allowOverlappingAppointments,
@@ -44,6 +45,7 @@ class SessionRepository(
             partnerId = employee.partnerId, employeeId = employee.id,
             partnerName = employee.partners?.name.orEmpty(), employeeName = employee.name,
             employeeRole = employee.role, token = token,
+            canSeeClients = employee.canSeeClients,
             canSeeSales = employee.canSeeSales, canViewFullCalendar = employee.canViewFullCalendar,
             allowOverlappingAppointments = employee.allowOverlappingAppointments,
         ))
@@ -68,6 +70,7 @@ class SessionRepository(
     private suspend fun updateProfileIfCurrent(session: Session, employee: Employee) {
         val updated = session.copy(
             employeeName = employee.name, employeeRole = employee.role,
+            canSeeClients = employee.canSeeClients,
             canSeeSales = employee.canSeeSales, canViewFullCalendar = employee.canViewFullCalendar,
             allowOverlappingAppointments = employee.allowOverlappingAppointments,
         )

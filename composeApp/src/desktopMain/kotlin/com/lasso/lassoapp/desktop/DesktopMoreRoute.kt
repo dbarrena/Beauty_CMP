@@ -36,6 +36,7 @@ private const val MORE_ROOT = "more"
 /** Shared Más screens with their own back stack inside the persistent desktop rail. */
 @Composable
 internal fun DesktopMoreRoute(
+    canViewClients: Boolean,
     onLoggedOut: () -> Unit,
     onBranchChanged: () -> Unit,
 ) {
@@ -58,8 +59,8 @@ internal fun DesktopMoreRoute(
                         ConfigurationScreenRoutes.PROFILE -> ProfileScreen(onBranchChanged = onBranchChanged)
                         ConfigurationScreenRoutes.ADMIN -> AdminScreen()
                         ConfigurationScreenRoutes.EMPLOYEES -> EmployeesScreen()
-                        ConfigurationScreenRoutes.CLIENTS -> ClientsScreen()
-                        ConfigurationScreenRoutes.INACTIVE_CLIENTS -> InactiveClientsScreen()
+                        ConfigurationScreenRoutes.CLIENTS -> if (canViewClients) ClientsScreen()
+                        ConfigurationScreenRoutes.INACTIVE_CLIENTS -> if (canViewClients) InactiveClientsScreen()
                         ConfigurationScreenRoutes.PRODUCT_CATALOG -> ProductCatalogScreen()
                         ConfigurationScreenRoutes.COMMISSIONS -> CommissionsScreen()
                         ConfigurationScreenRoutes.CASH_CLOSURE -> CashClosureScreen()

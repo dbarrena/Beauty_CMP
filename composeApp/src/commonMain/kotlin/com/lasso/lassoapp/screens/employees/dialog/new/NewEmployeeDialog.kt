@@ -70,6 +70,7 @@ fun NewEmployeeDialog(
     var showRoleMenu by remember { mutableStateOf(false) }
     var calendarColor by remember { mutableStateOf<String?>(null) }
     var isDisplayedOnCalendar by remember { mutableStateOf(true) }
+    var canSeeClients by remember { mutableStateOf(false) }
     var canSeeSales by remember { mutableStateOf(false) }
     var canViewFullCalendar by remember() { mutableStateOf(false) }
     var allowOverlappingAppointments by remember() { mutableStateOf(false) }
@@ -216,7 +217,9 @@ fun NewEmployeeDialog(
                         onCalendarColorChange = { calendarColor = it },
                         isDisplayedOnCalendar = isDisplayedOnCalendar,
                         onDisplayedOnCalendarChange = { isDisplayedOnCalendar = it },
+                        canSeeClients = canSeeClients,
                         canSeeSales = canSeeSales,
+                        onCanSeeClientsChange = { canSeeClients = it },
                         onCanSeeSalesChange = { canSeeSales = it },
                         canViewFullCalendar = canViewFullCalendar,
                         onCanViewFullCalendarChange = { canViewFullCalendar = it },
@@ -239,6 +242,7 @@ fun NewEmployeeDialog(
                                 serviceCommissionPercentage = serviceCommission,
                                 calendarColor = calendarColor,
                                 isDisplayedOnCalendar = isDisplayedOnCalendar,
+                                canSeeClients = canSeeClients,
                                 canSeeSales = canSeeSales,
                                 canViewFullCalendar = canViewFullCalendar,
                                 allowOverlappingAppointments = allowOverlappingAppointments
