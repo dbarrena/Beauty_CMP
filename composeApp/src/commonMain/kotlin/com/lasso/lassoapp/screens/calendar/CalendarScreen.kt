@@ -85,6 +85,7 @@ fun CalendarScreen(
     val initialShimmer =
         if (state.isLoading && !state.hasLoadedCalendar) rememberLoadingShimmer() else null
     var selectedEmployeeId by remember { mutableStateOf<Int?>(null) }
+    var showDayPicker by rememberSaveable { mutableStateOf(false) }
     var outgoingRange by remember { mutableStateOf<CalendarRangeSnapshot?>(null) }
     var appointmentDrag by remember { mutableStateOf<CalendarAppointmentDrag?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -156,6 +157,7 @@ fun CalendarScreen(
                 },
                 onPrevious = { navigateRange(CalendarRangeDirection.Previous, false) },
                 onNext = { navigateRange(CalendarRangeDirection.Next, false) },
+                onDateClick = { showDayPicker = true },
                 modifier = Modifier.padding(top = 4.dp),
             )
 
@@ -449,6 +451,17 @@ fun CalendarScreen(
                 }
             }
         }
+    }
+
+    if (showDayPicker) {
+        CalendarPickerDialog(
+            initialDate = state.selectedDate,
+            onDismiss = { showDayPicker = false },
+            onConfirm = { date ->
+                showDayPicker = false
+                viewModel.onDateSelected(date)
+            },
+        )
     }
 
     CalendarDialogs(state, viewModel, selectedEmployeeId, onOpenPos)

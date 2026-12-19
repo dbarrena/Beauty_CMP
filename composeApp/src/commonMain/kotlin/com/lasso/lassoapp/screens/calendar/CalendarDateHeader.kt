@@ -2,10 +2,12 @@ package com.lasso.lassoapp.screens.calendar
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -43,6 +46,7 @@ internal fun CalendarDateHeader(
     loadingDirection: CalendarRangeDirection?,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onDateClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -52,14 +56,27 @@ internal fun CalendarDateHeader(
     ) {
         CalendarDateNavigationButton(CalendarRangeDirection.Previous, enabled,
             loadingDirection == CalendarRangeDirection.Previous, onPrevious)
-        Text(
-            text = calendarDateHeaderLabel(date, viewMode),
-            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
-            color = LassoTextPrimary,
-            textAlign = TextAlign.Center,
-        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClickLabel = "Elegir fecha",
+                    onClick = onDateClick,
+                )
+                .padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = calendarDateHeaderLabel(date, viewMode),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = LassoTextPrimary,
+                textAlign = TextAlign.Center,
+            )
+        }
         CalendarDateNavigationButton(CalendarRangeDirection.Next, enabled,
             loadingDirection == CalendarRangeDirection.Next, onNext)
     }

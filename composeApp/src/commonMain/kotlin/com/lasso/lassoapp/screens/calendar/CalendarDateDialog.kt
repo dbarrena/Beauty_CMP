@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.ViewDay
-import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -121,7 +120,7 @@ internal fun CalendarDateDialog(
                                 selected = selected,
                                 onClick = {
                                     selectedView = option
-                                    option.viewMode?.let(onViewModeSelected)
+                                    onViewModeSelected(option.viewMode)
                                 },
                                 role = Role.RadioButton,
                             )
@@ -161,9 +160,8 @@ internal fun CalendarDateDialog(
 private enum class CalendarViewOption(
     val label: String,
     val icon: ImageVector,
-    val viewMode: CalendarViewMode? = null,
+    val viewMode: CalendarViewMode,
 ) {
     Day("Día", Icons.Default.ViewDay, CalendarViewMode.Day),
     ThreeDays("3 días", Icons.Default.ViewColumn, CalendarViewMode.ThreeDays),
-    Week("Semana", Icons.Default.ViewWeek),
 }
