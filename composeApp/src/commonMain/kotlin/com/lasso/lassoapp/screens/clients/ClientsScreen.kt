@@ -107,7 +107,7 @@ fun ClientsScreen() {
                         contentPadding = PaddingValues(bottom = 24.dp),
                     ) {
                         items(state.filteredClients, key = { it.id }) { client ->
-                            ClientListItem(client = client, onEditClick = viewModel::showEditDialog)
+                            ClientListItem(client = client, onClick = { viewModel.showEditDialog(client) })
                         }
                     }
                 }

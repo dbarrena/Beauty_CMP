@@ -1,6 +1,8 @@
 package com.lasso.lassoapp.screens.configuration
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,8 +35,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -264,14 +269,23 @@ fun ConfigurationTile(
     containerColor: Color,
     iconTint: Color,
     onClick: () -> Unit,
-    badgeCount: Int? = null
+    badgeCount: Int? = null,
+    border: BorderStroke? = null,
+    loadingBrush: Brush? = null,
 ) {
+    val shape = RoundedCornerShape(16.dp)
+    val action = if (loadingBrush == null) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier.semantics { contentDescription = "Cargando ${title.lowercase()}" }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .background(Color.White)
-            .clickable(onClick = onClick)
+            .then(if (border != null) Modifier.border(border, shape) else Modifier)
+            .then(action)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -280,15 +294,28 @@ fun ConfigurationTile(
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(15.dp))
-                .background(containerColor),
+                .then(
+                    if (loadingBrush == null) Modifier.background(containerColor)
+                    else Modifier.background(loadingBrush)
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(28.dp)
-            )
+            if (loadingBrush == null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+
+        if (loadingBrush != null) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.fillMaxWidth(0.64f).height(16.dp).background(loadingBrush, RoundedCornerShape(4.dp)))
+                Box(Modifier.fillMaxWidth(0.9f).height(12.dp).background(loadingBrush, RoundedCornerShape(4.dp)))
+            }
+            return@Row
         }
 
         Column(modifier = Modifier.weight(1f)) {

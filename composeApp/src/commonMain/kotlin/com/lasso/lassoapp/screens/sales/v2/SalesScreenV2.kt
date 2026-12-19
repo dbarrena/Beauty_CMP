@@ -41,6 +41,7 @@ fun SalesScreenV2(
             onApplyCustomDateRange = viewModel::applyCustomDateRange,
             onSetSelectedSale = viewModel::setSelectedSale,
             onDeleteSale = viewModel::deleteSale,
+            onSalePaymentsUpdated = viewModel::onSalePaymentsUpdated,
         )
     }
 }

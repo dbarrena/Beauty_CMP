@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lasso.lassoapp.model.*
+import com.lasso.lassoapp.screens.sales.PendingSalePaymentBadge
 import com.lasso.lassoapp.screens.utils.toLocalDateString
 import com.lasso.lassoapp.ui.theme.*
 import com.lasso.lassoapp.utils.formatCurrency
@@ -82,11 +83,7 @@ internal fun AppointmentPendingSales(
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(sale.createdAt.toLocalDateString(), fontWeight = FontWeight.Bold, color = LassoTextPrimary)
-                        Surface(color = LassoSecondaryLight, shape = RoundedCornerShape(4.dp)) {
-                            Text(if (sale.paidAmount > 0) "Pago parcial" else "Sin pagos",
-                                fontSize = 12.sp, color = Color(0xFF805400),
-                                modifier = Modifier.padding(horizontal = 5.dp))
-                        }
+                        PendingSalePaymentBadge(if (sale.paidAmount > 0) "Pago parcial" else "Sin pagos")
                         Text(sale.saleDetails.joinToString(", ") {
                             it.service?.name ?: it.product?.name ?: "${if (it.itemType == "service") "Servicio" else "Producto"} #${it.itemId}"
                         }, fontSize = 13.sp, color = LassoTextPrimary)

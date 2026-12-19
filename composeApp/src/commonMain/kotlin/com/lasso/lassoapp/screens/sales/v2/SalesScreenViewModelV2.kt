@@ -15,7 +15,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -27,12 +26,23 @@ import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-enum class SalesPeriodFilter {
-    Today,
-    ThisWeek,
-    ThisMonth,
-    Custom,
+enum class SalesPeriodFilter(val label: String) {
+    Today("Hoy"),
+    ThisWeek("Esta semana"),
+    ThisMonth("Este mes"),
+    Custom("Personalizado"),
 }
+
+internal fun SalesPeriodFilter.localDateRange(today: LocalDate): ClosedRange<LocalDate>? =
+    when (this) {
+        SalesPeriodFilter.Today -> today..today
+        SalesPeriodFilter.ThisWeek -> {
+            val monday = today.minus(DatePeriod(days = today.dayOfWeek.ordinal))
+            monday..monday.plus(DatePeriod(days = 6))
+        }
+        SalesPeriodFilter.ThisMonth -> LocalDate(today.year, today.month, 1)..today
+        SalesPeriodFilter.Custom -> null
+    }
 
 /**
  * ViewModel for [SalesScreenV2]: period presets (Hoy / semana / mes / personalizado),
@@ -118,6 +128,14 @@ class SalesScreenViewModelV2(
         _state.value = _state.value.copy(selectedSale = null)
     }
 
+    fun onSalePaymentsUpdated(sale: SaleApiResponse) {
+        val current = _state.value
+        if (!current.canViewSales || current.sales.none { it.id == sale.id && it.partnerId == sale.partnerId }) return
+        applySalesResult(current.sales.map {
+            if (it.id == sale.id) sale.copy(formattedDate = sale.createdAt.toLocalDateTimeString()) else it
+        })
+    }
+
     fun Double.roundTo2Decimals(): Double {
         return (this * 100).roundToLong() / 100.0
     }
@@ -134,27 +152,14 @@ class SalesScreenViewModelV2(
 
     @OptIn(ExperimentalTime::class)
     private suspend fun fetchSalesForPeriod(period: SalesPeriodFilter): List<SaleApiResponse> {
-        return when (period) {
-            SalesPeriodFilter.Today -> fetchSalesForLocalRange(todayLocal(), todayLocal())
-            SalesPeriodFilter.ThisWeek -> {
-                val today = todayLocal()
-                val monday = today.minus(DatePeriod(days = daysSinceMonday(today.dayOfWeek)))
-                val sunday = monday.plus(DatePeriod(days = 6))
-                fetchSalesForLocalRange(monday, sunday)
-            }
+        val today = todayLocal()
+        val range = period.localDateRange(today)
+        if (range != null) return fetchSalesForLocalRange(range.start, range.endInclusive)
 
-            SalesPeriodFilter.ThisMonth -> {
-                val today = todayLocal()
-                fetchSalesForLocalRange(LocalDate(today.year, today.month, 1), today)
-            }
-
-            SalesPeriodFilter.Custom -> {
-                val start = _state.value.selectedDateStart
-                val end = _state.value.selectedDateEnd
-                if (start != null && end != null) fetchSalesFromPickerRange(start, end)
-                else fetchSalesForLocalRange(todayLocal(), todayLocal())
-            }
-        }
+        val start = _state.value.selectedDateStart
+        val end = _state.value.selectedDateEnd
+        return if (start != null && end != null) fetchSalesFromPickerRange(start, end)
+        else fetchSalesForLocalRange(today, today)
     }
 
     @OptIn(ExperimentalTime::class)
@@ -194,16 +199,6 @@ class SalesScreenViewModelV2(
         return Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.currentSystemDefault()).date
     }
 
-    private fun daysSinceMonday(day: DayOfWeek): Int =
-        when (day) {
-            DayOfWeek.MONDAY -> 0
-            DayOfWeek.TUESDAY -> 1
-            DayOfWeek.WEDNESDAY -> 2
-            DayOfWeek.THURSDAY -> 3
-            DayOfWeek.FRIDAY -> 4
-            DayOfWeek.SATURDAY -> 5
-            DayOfWeek.SUNDAY -> 6
-        }
 }
 
 data class SalesScreenStateV2(

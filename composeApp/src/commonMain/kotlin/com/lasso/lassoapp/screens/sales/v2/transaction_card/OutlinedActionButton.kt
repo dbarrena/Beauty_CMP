@@ -22,9 +22,11 @@ fun OutlinedActionButton(
     contentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     TextButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
             .border(1.dp, borderColor, RoundedCornerShape(43.dp))

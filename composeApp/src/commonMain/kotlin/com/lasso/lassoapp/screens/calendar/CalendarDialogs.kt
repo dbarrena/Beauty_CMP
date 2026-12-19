@@ -109,6 +109,8 @@ internal fun CalendarDialogs(
             error = state.clientSaveError,
             onDismiss = viewModel::hideNewClientDialog,
             onSave = viewModel::saveClient,
+            onAppointmentChanged = viewModel::onClientHistoryAppointmentChanged,
+            onSalePaymentsUpdated = viewModel::onSalePaymentsUpdated,
         )
     }
 }

@@ -14,24 +14,25 @@ internal data class PaymentBreakdown(
     val advance: Double,
 )
 
-internal fun List<SaleApiResponse>.paymentBreakdown(): PaymentBreakdown {
+internal fun List<SaleApiResponse>.paymentBreakdown(): PaymentBreakdown =
+    calculatePaymentBreakdown(asSequence().flatMap { it.payments.asSequence() })
+
+internal fun calculatePaymentBreakdown(payments: Sequence<PaymentApiResponse>): PaymentBreakdown {
     var cash = 0.0
     var card = 0.0
     var transfer = 0.0
     var other = 0.0
     var advance = 0.0
 
-    for (sale in this) {
-        for (payment in sale.payments) {
-            val paymentAmount = parsePaymentAmount(payment)
-            when (payment.paymentType) {
-                "cash" -> cash += paymentAmount
-                "card" -> card += paymentAmount
-                "transfer" -> transfer += paymentAmount
-                "other" -> other += paymentAmount
-                "advance" -> advance += paymentAmount
-                else -> {}
-            }
+    for (payment in payments) {
+        val paymentAmount = parsePaymentAmount(payment)
+        when (payment.paymentType) {
+            "cash" -> cash += paymentAmount
+            "card" -> card += paymentAmount
+            "transfer" -> transfer += paymentAmount
+            "other" -> other += paymentAmount
+            "advance" -> advance += paymentAmount
+            else -> {}
         }
     }
 

@@ -64,7 +64,7 @@ fun AppointmentDialog(
     isDeleting: Boolean,
     optionsError: String? = null,
     onDismiss: () -> Unit,
-    onEditClient: (Client) -> Unit,
+    onEditClient: ((Client) -> Unit)?,
     onResult: (AppointmentWriteRequest) -> Unit,
     onDelete: () -> Unit,
     onOpenPos: ((AppointmentPosDraft) -> Unit)? = null,

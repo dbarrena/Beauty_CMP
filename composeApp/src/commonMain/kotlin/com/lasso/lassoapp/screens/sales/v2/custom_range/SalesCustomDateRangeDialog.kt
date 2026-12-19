@@ -24,17 +24,19 @@ import kotlin.time.ExperimentalTime
 fun SalesCustomDateRangeDialog(
     onDismiss: () -> Unit,
     onConfirm: (Long?, Long?) -> Unit,
+    initialStartMillis: Long? = null,
+    initialEndMillis: Long? = null,
 ) {
     val timeZone = TimeZone.currentSystemDefault()
     val today = Clock.System.now().toLocalDateTime(timeZone).date
     val firstDay = LocalDate(today.year, today.monthNumber, 1)
     val lastDay = firstDay.plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1))
-    val firstDayMillis = firstDay.atStartOfDayIn(timeZone).toEpochMilliseconds()
-    val lastDayMillis = lastDay.atStartOfDayIn(timeZone).toEpochMilliseconds()
+    val firstDayMillis = firstDay.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+    val lastDayMillis = lastDay.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
     val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = firstDayMillis,
-        initialSelectedEndDateMillis = lastDayMillis,
+        initialSelectedStartDateMillis = initialStartMillis ?: firstDayMillis,
+        initialSelectedEndDateMillis = initialEndMillis ?: lastDayMillis,
     )
 
     DatePickerDialog(

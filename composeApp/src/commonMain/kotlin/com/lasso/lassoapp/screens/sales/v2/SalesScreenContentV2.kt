@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.model.SaleApiResponse
+import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.SalePaymentsDialog
 import com.lasso.lassoapp.screens.sales.detail.SaleDetailsDialogScreen
 import com.lasso.lassoapp.screens.sales.v2.custom_range.SalesCustomDateRangeDialog
 import com.lasso.lassoapp.screens.sales.v2.empty_state.EmptySalesBody
@@ -44,9 +45,11 @@ internal fun SalesScreenContentV2(
     onApplyCustomDateRange: (Long?, Long?) -> Unit,
     onSetSelectedSale: (SaleApiResponse) -> Unit,
     onDeleteSale: (Int) -> Unit,
+    onSalePaymentsUpdated: (SaleApiResponse) -> Unit = {},
 ) {
     var showCustomRangeDialog by remember { mutableStateOf(false) }
     var pendingDeleteSaleId by remember { mutableStateOf<Int?>(null) }
+    var paymentSaleId by remember { mutableStateOf<Int?>(null) }
 
     val listState = rememberLazyListState()
     Column(modifier = Modifier.fillMaxSize()) {
@@ -111,6 +114,7 @@ internal fun SalesScreenContentV2(
                         onEdit = { onSetSelectedSale(sale) },
                         onDelete = { pendingDeleteSaleId = sale.id },
                         modifier = Modifier.padding(horizontal = 16.dp),
+                        onRegisterPayment = if (!state.isLoading) ({ paymentSaleId = sale.id }) else null,
                     )
                 }
             }
@@ -123,6 +127,14 @@ internal fun SalesScreenContentV2(
             onClearSelectedSale()
             if (shouldReload) onReloadSales()
         }
+    }
+
+    paymentSaleId?.let { saleId ->
+        SalePaymentsDialog(
+            saleId = saleId,
+            onSaleUpdated = onSalePaymentsUpdated,
+            onDismiss = { paymentSaleId = null },
+        )
     }
 
     if (showCustomRangeDialog) {

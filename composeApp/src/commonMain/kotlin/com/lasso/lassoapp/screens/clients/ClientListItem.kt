@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,16 +26,12 @@ import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoTextMuted
 import com.lasso.lassoapp.ui.theme.LassoTextPrimary
-import lassoapp.composeapp.generated.resources.Res
-import lassoapp.composeapp.generated.resources.pencil_icon
-import org.jetbrains.compose.resources.painterResource
 
 @Composable
 internal fun ClientListItem(
     client: Client,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    onEditClick: ((Client) -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     supportingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -77,16 +71,6 @@ internal fun ClientListItem(
                 }
             }
             trailingContent?.invoke()
-            onEditClick?.let { editClient ->
-                IconButton(onClick = { editClient(client) }) {
-                    Icon(
-                        painter = painterResource(Res.drawable.pencil_icon),
-                        contentDescription = "Editar cliente",
-                        tint = LassoPrimary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
         }
         supportingContent?.let { content ->
             Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {

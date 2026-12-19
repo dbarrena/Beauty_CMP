@@ -23,6 +23,24 @@ fun SalesPeriodChipsRow(
     modifier: Modifier = Modifier,
     periods: List<SalesPeriodFilter> = SalesPeriodFilter.entries,
 ) {
+    PeriodChipsRow(
+        selected = selected,
+        onSelect = onSelect,
+        periods = periods,
+        label = SalesPeriodFilter::label,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun <T> PeriodChipsRow(
+    selected: T,
+    onSelect: (T) -> Unit,
+    periods: List<T>,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -32,17 +50,7 @@ fun SalesPeriodChipsRow(
             FilterChip(
                 selected = isSelected,
                 onClick = { onSelect(filter) },
-                label = {
-                    Text(
-                        text = when (filter) {
-                            SalesPeriodFilter.Today -> "Hoy"
-                            SalesPeriodFilter.ThisWeek -> "Esta semana"
-                            SalesPeriodFilter.ThisMonth -> "Este mes"
-                            SalesPeriodFilter.Custom -> "Personalizado"
-                        },
-                        maxLines = 1,
-                    )
-                },
+                label = { Text(text = label(filter), maxLines = 1) },
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     labelColor = MaterialTheme.colorScheme.onSurface,

@@ -3,6 +3,7 @@ package com.lasso.lassoapp.data.remote.endpoints
 import com.lasso.lassoapp.data.remote.LASSO_API_URL
 import com.lasso.lassoapp.data.remote.bodyOrThrow
 import com.lasso.lassoapp.model.Client
+import com.lasso.lassoapp.model.ClientDetails
 import com.lasso.lassoapp.model.ClientWriteRequest
 import com.lasso.lassoapp.model.MessageResponse
 import com.lasso.lassoapp.model.normalized
@@ -16,6 +17,7 @@ import io.ktor.http.contentType
 
 interface ClientsApi {
     suspend fun getClientDirectory(): List<Client> = getClients()
+    suspend fun getClientDetails(id: Int): ClientDetails
     suspend fun getClients(): List<Client>
     suspend fun getInactiveClients(startEpoch: Long, endEpoch: Long, serviceId: Int? = null): List<Client>
     suspend fun registerClient(request: ClientWriteRequest): Client
@@ -40,6 +42,9 @@ internal class KtorClientsApi(private val client: HttpClient) : ClientsApi {
 
     override suspend fun getClientDirectory(): List<Client> =
         client.get(LASSO_API_URL + "clients/directory").bodyOrThrow()
+
+    override suspend fun getClientDetails(id: Int): ClientDetails =
+        client.get(LASSO_API_URL + "clients/$id/details").bodyOrThrow()
 
     override suspend fun getClients(): List<Client> =
         client.get(LASSO_API_URL + "clients/all").bodyOrThrow()

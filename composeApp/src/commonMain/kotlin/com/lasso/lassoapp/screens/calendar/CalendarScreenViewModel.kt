@@ -113,6 +113,20 @@ class CalendarScreenViewModel(
         resetState()
     }
 
+    fun onClientHistoryAppointmentChanged(appointmentId: Int) {
+        val current = _state.value
+        if (current.selectedAppointment?.id == appointmentId) {
+            _state.value = current.copy(
+                isAppointmentDialogDisplayed = false,
+                selectedAppointment = null,
+                selectedAppointmentEmployeeId = null,
+                initialAppointmentDate = null,
+                initialAppointmentStartMinutes = null,
+            )
+        }
+        loadEvents(current.selectedDate)
+    }
+
     fun onSalePaymentsUpdated(sale: SaleApiResponse) {
         val current = _state.value
         _state.value = current.copy(

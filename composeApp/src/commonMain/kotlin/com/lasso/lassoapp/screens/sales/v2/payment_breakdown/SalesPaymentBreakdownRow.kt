@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.model.SaleApiResponse
+import com.lasso.lassoapp.screens.sales.v2.PaymentBreakdown
 import com.lasso.lassoapp.screens.sales.v2.paymentBreakdown
 import com.lasso.lassoapp.screens.utils.labelWidth
 import com.lasso.lassoapp.ui.theme.LassoPrimary
@@ -37,7 +38,15 @@ fun SalesPaymentBreakdownRow(
     modifier: Modifier = Modifier,
     isLoading: Boolean,
 ) {
-    val paymentBreakdown = sales.paymentBreakdown()
+    SalesPaymentBreakdownRow(sales.paymentBreakdown(), modifier, isLoading)
+}
+
+@Composable
+internal fun SalesPaymentBreakdownRow(
+    paymentBreakdown: PaymentBreakdown,
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
+) {
     val cardWidth = maxOf(128.dp, labelWidth("Transferencia", MaterialTheme.typography.labelSmall) + 24.dp)
     Column(modifier = modifier) {
         Text(
