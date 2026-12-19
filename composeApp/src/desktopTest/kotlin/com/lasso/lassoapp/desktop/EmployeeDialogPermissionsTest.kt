@@ -13,6 +13,7 @@ import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.screens.employees.dialog.edit.EditEmployeeDialog
 import com.lasso.lassoapp.screens.employees.dialog.new.NewEmployeeDialog
 import org.junit.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class EmployeeDialogPermissionsTest {
@@ -29,16 +30,54 @@ class EmployeeDialogPermissionsTest {
             }
         }
 
+        val clients = onNodeWithText("Puede ver clientes y clientes inactivos")
         val sales = onNodeWithText("Puede ver ventas del día")
         val calendar = onNodeWithText("Puede ver y modificar el calendario completo")
+        clients.assertIsOn().assertIsNotEnabled()
         sales.assertIsOn().assertIsNotEnabled()
         calendar.assertIsOn().assertIsNotEnabled()
         onNodeWithText("Permitir citas empalmadas").assertIsEnabled()
 
         onNodeWithText("Administrador").performClick()
         onNodeWithText("Empleado").performClick()
+        clients.assertIsOff().assertIsEnabled()
         sales.assertIsOff().assertIsEnabled()
         calendar.assertIsOff().assertIsEnabled()
+    }
+
+    @Test
+    fun editEmployeeLoadsAndSavesClientPermission() = runDesktopComposeUiTest(width = 1024, height = 1000) {
+        val employee = Employee(
+            id = 2,
+            name = "Ana",
+            email = "ana@example.test",
+            role = "empleado",
+            partnerId = 7,
+            updatedAt = null,
+            canSeeClients = true,
+        )
+        val savedPermissions = mutableListOf<Boolean>()
+        setContent {
+            MaterialTheme {
+                EditEmployeeDialog(
+                    employee = employee,
+                    onDismiss = {},
+                    onDisable = {},
+                    onEdit = { savedPermissions += it.canSeeClients },
+                )
+            }
+        }
+
+        val clients = onNodeWithText("Puede ver clientes y clientes inactivos")
+        val save = onNodeWithText("Guardar Cambios")
+        clients.assertIsOn().assertIsEnabled().performClick()
+        clients.assertIsOff()
+        save.performClick()
+        clients.performClick()
+        clients.assertIsOn()
+        save.performClick()
+
+        runOnIdle { assertEquals(listOf(false, true), savedPermissions) }
     }
 
     @Test
