@@ -21,12 +21,16 @@ import com.lasso.lassoapp.screens.calendar.CalendarScreenViewModel
 import com.lasso.lassoapp.screens.home.HomeScreenViewModel
 import com.lasso.lassoapp.screens.home.v2.HomeScreenV2
 import com.lasso.lassoapp.ui.theme.*
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.datetime.*
 import org.junit.Test
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import java.lang.reflect.Proxy
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.startCoroutine
 import kotlin.test.*
 import kotlin.time.Clock
 
@@ -37,6 +41,7 @@ class HomeAgendaDialogTest {
         val startsAt = LocalDateTime(today, LocalTime(10, 0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
         var appointment: HomeAppointment? = HomeAppointment(10, AppointmentClientSummary(4, "Mariana"),
             HomeAppointmentEmployee(8, "Ana"), listOf(AppointmentServiceSummary(3, "Corte")), startsAt, startsAt + 3_600_000, "Nota de la cita")
+        val calendarReady = CompletableDeferred<Unit>()
         var homeLoads = 0
         var editedId: Int? = null
         var edited: AppointmentWriteRequest? = null
@@ -45,9 +50,18 @@ class HomeAgendaDialogTest {
             when (method.name) {
                 "getHome" -> {
                     homeLoads++
-                    Home(0, "$0.00", 0, 0, 0, numberOfAppointments = if (appointment == null) 0 else 1, appointments = listOfNotNull(appointment))
+                    val appointments = listOfNotNull(appointment)
+                    Home(0, "$0.00", 0, 0, 0, numberOfAppointments = appointments.size, appointments = appointments)
                 }
-                "getAppointmentCalendar" -> AppointmentCalendarResponse(args[0] as Long, args[1] as Long, emptyList())
+                "getAppointmentCalendar" -> {
+                    val waitForCalendar: suspend () -> AppointmentCalendarResponse = {
+                        calendarReady.await()
+                        AppointmentCalendarResponse(args[0] as Long, args[1] as Long, emptyList())
+                    }
+                    @Suppress("UNCHECKED_CAST")
+                    waitForCalendar.startCoroutine(args[2] as Continuation<AppointmentCalendarResponse>)
+                    COROUTINE_SUSPENDED
+                }
                 "getClients" -> listOf(Client(4, "Mariana", partnerId = 7))
                 "getEmployees" -> listOf(Employee(8, "Ana", "ana@example.test", role = "administrador", partnerId = 7, updatedAt = null))
                 "getServices" -> listOf(Service("Corte", id = 3, price = "100", commissionPercentage = "0"))
@@ -62,7 +76,7 @@ class HomeAgendaDialogTest {
                 else -> error("Unexpected home API call: ${method.name}")
             }
         } as LassoApi
-        val session = Session(partnerId = 7, employeeId = 8, partnerName = "Mi salón", employeeName = "Ana", employeeRole = "administrador", token = "test-token")
+        val session = Session(partnerId = 7, employeeId = 8, partnerName = "Mi salón", employeeName = "Ana", employeeRole = "empleado", token = "test-token")
         val repository = SessionRepository(object : SessionDao {
             override suspend fun insert(session: Session) = 1L
             override suspend fun deleteAll() = 1
@@ -93,6 +107,8 @@ class HomeAgendaDialogTest {
             assertEquals(headingLeft, onNode(hasClickAction() and hasText("Mariana")).fetchSemanticsNode().boundsInRoot.left)
             onNodeWithText("Mariana").performClick()
             onNodeWithText("Editar cita").assertIsDisplayed()
+            onNodeWithText("Cerrar").assertDoesNotExist()
+            calendarReady.complete(Unit)
             onNode(hasSetTextAction()).performScrollTo().performTextReplacement("Editada desde inicio")
             onNodeWithText("Guardar").performClick()
             waitUntil(timeoutMillis = 10_000) { editedId != null && homeLoads >= 2 }

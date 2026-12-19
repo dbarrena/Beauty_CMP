@@ -343,7 +343,7 @@ fun CalendarScreen(
                                         hourHeight = hourHeight,
                                         headerHeight = headerHeight,
                                         verticalScrollState = verticalScrollState,
-                                        onEditAppointment = {},
+                                        onEditAppointment = null,
                                         onEmptySlotClick = { _, _ -> },
                                     )
                                 }
@@ -396,7 +396,7 @@ fun CalendarScreen(
                                         hourHeight = hourHeight,
                                         headerHeight = headerHeight,
                                         verticalScrollState = verticalScrollState,
-                                        onEditAppointment = {},
+                                        onEditAppointment = null,
                                         onEmptySlotClick = { _, _ -> },
                                     )
                                 }
@@ -464,7 +464,7 @@ private fun CalendarEmployeeColumns(
     headerHeight: Dp,
     verticalScrollState: ScrollState,
     showEmployeeName: Boolean,
-    onEditAppointment: (CalendarAppointment, Int) -> Unit = { _, _ -> },
+    onEditAppointment: ((CalendarAppointment, Int) -> Unit)? = null,
     onEmptySlotClick: (Int, Int) -> Unit = { _, _ -> },
     dragEnabled: Boolean = false,
     canMoveAppointment: (Event) -> Boolean = { true },
@@ -484,10 +484,12 @@ private fun CalendarEmployeeColumns(
                 hourHeight = hourHeight,
                 verticalScrollState = verticalScrollState,
                 events = events.filter { it.employeeId == employee.id },
-                onEditAppointment = { event ->
-                    if (event.calendarBlockId != null) onOpenCalendarBlock(event.calendarBlockId) else {
-                        employee.appointments.firstOrNull { it.id == event.appointmentId }?.let {
-                            onEditAppointment(it, employee.id)
+                onEditAppointment = onEditAppointment?.let { editAppointment ->
+                    { event ->
+                        if (event.calendarBlockId != null) onOpenCalendarBlock(event.calendarBlockId) else {
+                            employee.appointments.firstOrNull { it.id == event.appointmentId }?.let {
+                                editAppointment(it, employee.id)
+                            }
                         }
                     }
                 },

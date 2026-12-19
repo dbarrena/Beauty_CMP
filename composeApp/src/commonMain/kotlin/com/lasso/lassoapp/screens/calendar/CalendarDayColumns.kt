@@ -34,7 +34,7 @@ internal fun CalendarDayColumns(
     hourHeight: Dp,
     headerHeight: Dp,
     verticalScrollState: ScrollState,
-    onEditAppointment: (Event) -> Unit,
+    onEditAppointment: ((Event) -> Unit)?,
     onEmptySlotClick: (LocalDate, Int) -> Unit,
     dragEnabled: Boolean = false,
     canMoveAppointment: (Event) -> Boolean = { true },

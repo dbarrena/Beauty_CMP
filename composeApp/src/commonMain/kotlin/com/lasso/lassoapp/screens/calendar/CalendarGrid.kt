@@ -39,7 +39,7 @@ internal fun CalendarEvents(
     hourHeight: Dp,
     verticalScrollState: ScrollState,
     events: List<Event>,
-    onEditAppointment: (Event) -> Unit = {},
+    onEditAppointment: ((Event) -> Unit)? = null,
     onEmptySlotClick: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     arrangeOverlaps: Boolean = false,
@@ -127,6 +127,11 @@ internal fun CalendarEvents(
             placements.forEach { placement ->
                 val event = placement.event
                 val activeDrag = drag?.takeIf { it.event == event }
+                val onEdit = if (onEditAppointment != null && activeDrag == null) {
+                    { onEditAppointment(event) }
+                } else {
+                    null
+                }
                 val dragModifier = if (dragEnabled && canMoveAppointment(event) && event.canDragCalendarEvent()) Modifier.pointerInput(event, hourHeight, dragAfterLongPress) {
                     val startDrag: (Offset) -> Unit = {
                         dragPixels = 0f
@@ -165,7 +170,7 @@ internal fun CalendarEvents(
                     }
                     CalendarEventItem(
                         event = activeDrag?.preview ?: event,
-                        onEdit = { if (activeDrag == null) onEditAppointment(event) },
+                        onEdit = onEdit,
                         isDragging = activeDrag != null,
                         compactShortEvents = compactShortEvents,
                         modifier = Modifier.graphicsLayer {

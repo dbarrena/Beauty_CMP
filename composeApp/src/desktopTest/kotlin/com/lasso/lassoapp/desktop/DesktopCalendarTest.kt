@@ -181,6 +181,43 @@ class DesktopCalendarTest {
         }
     }
 
+    @Test fun visibleAppointmentTapsOpenTheEditor() {
+        val start = LocalDateTime(2026, 11, 7, 8, 0)
+        val end = LocalDateTime(2026, 11, 7, 9, 0)
+        val ownAppointment = Event(1, "Mariana", Color.Green, start, end, employeeId = 1)
+        val otherAppointment = Event(2, "Lucía", Color.Blue, start, end, employeeId = 2)
+        val employees = listOf(EmployeeAppointmentSchedule(1, "Ana"), EmployeeAppointmentSchedule(2, "Bea"))
+        var opened: Event? = null
+        var emptySlotTaps = 0
+
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.requiredSize(900.dp, 600.dp)) {
+                    DesktopCalendarTimeline(
+                        state = CalendarScreenState(selectedDate = start.date, currentEmployeeId = 1),
+                        employees = employees,
+                        events = listOf(ownAppointment, otherAppointment),
+                        now = start,
+                        enabled = true,
+                        vertical = rememberScrollState(),
+                        autoFocusEnabled = false,
+                        onOpenEvent = { opened = it },
+                        onEmptySlot = { _, _, _ -> emptySlotTaps++ },
+                        onMove = { _, _ -> },
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithText("Lucía").assertIsDisplayed().assertHasClickAction().performMouseInput { click() }
+        compose.runOnIdle {
+            assertEquals(otherAppointment, opened)
+            assertEquals(0, emptySlotTaps)
+        }
+        compose.onNodeWithText("Mariana").assertHasClickAction().performMouseInput { click() }
+        compose.runOnIdle { assertEquals(ownAppointment, opened) }
+    }
+
     @Test fun blockedSlotDragsIndependentlyAndClickStillEdits() {
         var moved: Event? = null
         var minutes: Int? = null

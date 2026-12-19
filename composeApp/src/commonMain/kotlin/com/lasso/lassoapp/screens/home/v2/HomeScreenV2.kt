@@ -130,6 +130,6 @@ private fun HomeAgendaAppointmentEditor(
         state,
         viewModel,
         selectedEmployeeId = appointment.employee.id,
-        onOpenPos = onOpenPos
+        onOpenPos = onOpenPos,
     )
 }

@@ -81,7 +81,9 @@ fun HomeAgendaSection(
                 modifier = Modifier.padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                appointments.forEach { appointment -> HomeAgendaCard(appointment, onClick = { onAppointmentClick(appointment) }) }
+                appointments.forEach { appointment ->
+                    HomeAgendaCard(appointment, onClick = { onAppointmentClick(appointment) })
+                }
             }
         }
     }

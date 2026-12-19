@@ -103,7 +103,7 @@ internal fun DesktopCalendarTimeline(
                             val date = if (threeDays) dates[index] else state.selectedDate
                             val columnEvents = events.filter { if (threeDays) it.start.date == date else it.employeeId == employee?.id }
                             CalendarEvents(hourHeight, vertical, columnEvents,
-                                onEditAppointment = { if (enabled) onOpenEvent(it) },
+                                onEditAppointment = onOpenEvent.takeIf { enabled },
                                 onEmptySlotClick = { if (enabled) onEmptySlot(date, employee?.id ?: employees.singleOrNull()?.id, it) },
                                 modifier = Modifier.width(columnWidth).height(hourHeight * 18.75f).timelineDivider(),
                                 arrangeOverlaps = true, dragEnabled = enabled, dragAfterLongPress = false,
