@@ -136,8 +136,8 @@ fun PosScreenV2(
     }
 
     state.value.selectedItemToEdit?.let { item ->
-        PosEditDialogScreen(item) { updated ->
-            updated?.let { viewModel.updateSelectedItem(it) }
+        PosEditDialogScreen(item, onDismiss = viewModel::restartSelectedItemToEdit) { updated ->
+            viewModel.updateSelectedItem(updated)
             viewModel.restartSelectedItemToEdit()
         }
     }

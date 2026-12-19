@@ -6,7 +6,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.data.local.dao.SessionDao
@@ -114,10 +116,17 @@ class DesktopPosTest {
             onNodeWithContentDescription("Punto de Venta").performClick()
             onNodeWithText("Carrito (3)").assertIsDisplayed()
             onNodeWithText("Shampoo × 2").performClick()
-            onNodeWithContentDescription("Cantidad").performTextReplacement("0")
+            val quantity = onNodeWithContentDescription("Cantidad")
+            quantity.performMouseInput { click() }
+            quantity.assertIsFocused()
+            quantity.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 1)))
+            quantity.performTextInput("0")
+            quantity.assertTextEquals("0")
             onNodeWithText("Confirmar cambios").assertIsNotEnabled()
-            onNodeWithContentDescription("Cantidad").performTextReplacement("3")
-            onNodeWithContentDescription("Precio").performTextReplacement("80")
+            quantity.performTextReplacement("3")
+            val price = onNodeWithContentDescription("Precio")
+            price.performMouseInput { click() }
+            price.performTextInput("80")
             onNodeWithText("Confirmar cambios").performClick()
             onNodeWithText("Carrito (4)").assertIsDisplayed()
             onNodeWithText("Cobrar").performClick()

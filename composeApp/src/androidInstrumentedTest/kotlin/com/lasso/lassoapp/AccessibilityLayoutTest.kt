@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -287,17 +289,24 @@ class AccessibilityLayoutTest {
         compose.setContent {
             Theme(1.8f) {
                 com.lasso.lassoapp.screens.pos.edit_dialog.PosEditDialogScreen(
-                    com.lasso.lassoapp.screens.pos.SelectedPosItem(lassoItem = product)
+                    com.lasso.lassoapp.screens.pos.SelectedPosItem(lassoItem = product),
+                    onDismiss = {},
                 ) {}
             }
         }
-        val quantity = compose.onAllNodes(hasSetTextAction()).onFirst()
+        compose.onNode(isDialog()).assertExists()
+        val quantity = compose.onNodeWithContentDescription("Cantidad")
+        quantity.performTouchInput { click() }
+        quantity.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 1)))
         quantity.performTextClearance()
-        compose.onNodeWithText("Confirmar Cambios").assertIsNotEnabled()
+        compose.onNodeWithText("Confirmar cambios").assertIsNotEnabled()
         quantity.performTextInput("2")
-        compose.onNodeWithText("Confirmar Cambios").assertIsEnabled()
-        compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("-1")
-        compose.onNodeWithText("Confirmar Cambios").assertIsNotEnabled()
+        compose.onNodeWithText("Confirmar cambios").assertIsEnabled()
+        val price = compose.onNodeWithContentDescription("Precio")
+        price.performScrollTo().performTouchInput { click() }
+        price.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, "250.0".length)))
+        price.performTextInput("-1")
+        compose.onNodeWithText("Confirmar cambios").assertIsNotEnabled()
     }
 
     @Test
