@@ -4,6 +4,7 @@ import com.lasso.lassoapp.data.remote.LASSO_API_URL
 import com.lasso.lassoapp.data.remote.bodyOrThrow
 import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.ClientWriteRequest
+import com.lasso.lassoapp.model.MessageResponse
 import com.lasso.lassoapp.model.normalized
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -19,9 +20,17 @@ interface ClientsApi {
     suspend fun getInactiveClients(startEpoch: Long, endEpoch: Long, serviceId: Int? = null): List<Client>
     suspend fun registerClient(request: ClientWriteRequest): Client
     suspend fun editClient(id: Int, request: ClientWriteRequest): Client
+    suspend fun disableClient(id: Int)
 }
 
 internal class KtorClientsApi(private val client: HttpClient) : ClientsApi {
+    override suspend fun disableClient(id: Int) {
+        client.post(LASSO_API_URL + "clients/disable") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("id" to id))
+        }.bodyOrThrow<MessageResponse>()
+    }
+
     override suspend fun getInactiveClients(startEpoch: Long, endEpoch: Long, serviceId: Int?): List<Client> =
         client.get(LASSO_API_URL + "clients/inactive") {
             parameter("startEpoch", startEpoch)

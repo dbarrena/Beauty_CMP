@@ -1,6 +1,5 @@
 package com.lasso.lassoapp.screens.calendar.dialog
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,13 +8,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,8 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lasso.lassoapp.screens.utils.DestructiveIconButton
 import com.lasso.lassoapp.ui.theme.LassoPrimary
-import com.lasso.lassoapp.ui.theme.LassoTertiary
 import lassoapp.composeapp.generated.resources.Res
 import lassoapp.composeapp.generated.resources.shopping_cart_icon
 import org.jetbrains.compose.resources.painterResource
@@ -83,29 +79,12 @@ internal fun AppointmentDialogActions(
                     )
                 }
             }
-            OutlinedButton(
+            DestructiveIconButton(
                 onClick = onDelete,
+                contentDescription = deleteContentDescription,
                 enabled = !isBusy,
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                border = BorderStroke(1.dp, LassoTertiary),
-                contentPadding = PaddingValues(0.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = LassoTertiary),
-            ) {
-                if (isDeleting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = LassoTertiary,
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = deleteContentDescription,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
+                isLoading = isDeleting,
+            )
         }
     }
 }

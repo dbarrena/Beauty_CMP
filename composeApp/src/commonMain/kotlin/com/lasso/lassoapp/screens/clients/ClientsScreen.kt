@@ -122,6 +122,8 @@ fun ClientsScreen() {
             error = state.saveError,
             onDismiss = viewModel::hideDialog,
             onSave = viewModel::saveClient,
+            onDisable = viewModel::disableSelectedClient,
+            isDisabling = state.isDisabling,
         )
     }
 }

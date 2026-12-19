@@ -1,4 +1,4 @@
-package com.lasso.lassoapp.screens.product_catalog.dialog.delete
+package com.lasso.lassoapp.screens.utils
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -37,7 +37,10 @@ import com.lasso.lassoapp.ui.theme.LassoTextMuted
 import com.lasso.lassoapp.ui.theme.LassoTextPrimary
 
 @Composable
-fun DeleteProductConfirmationDialog(
+internal fun DestructiveConfirmationDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -99,7 +102,7 @@ fun DeleteProductConfirmationDialog(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Text(
-                        text = "Eliminar producto/servicio",
+                        text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp,
@@ -112,7 +115,7 @@ fun DeleteProductConfirmationDialog(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "¿Estás seguro de que quieres eliminar este producto o servicio? Esta acción no se puede deshacer.",
+                        text = message,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = LassoTextMuted,
                             fontSize = 14.sp,
@@ -136,7 +139,7 @@ fun DeleteProductConfirmationDialog(
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Text(
-                            text = "Eliminar",
+                            text = confirmLabel,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp

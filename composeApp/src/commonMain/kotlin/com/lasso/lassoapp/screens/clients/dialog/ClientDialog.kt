@@ -1,7 +1,9 @@
 package com.lasso.lassoapp.screens.clients.dialog
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.ClientWriteRequest
+import com.lasso.lassoapp.screens.utils.DestructiveConfirmationDialog
+import com.lasso.lassoapp.screens.utils.DestructiveIconButton
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoSurfaceVariant
 import com.lasso.lassoapp.ui.theme.LassoTextMuted
@@ -54,14 +58,18 @@ fun ClientDialog(
     error: String?,
     onDismiss: () -> Unit,
     onSave: (ClientWriteRequest) -> Unit,
+    onDisable: (() -> Unit)? = null,
+    isDisabling: Boolean = false,
 ) {
     var name by remember(client?.id) { mutableStateOf(client?.name.orEmpty()) }
     var phone by remember(client?.id) { mutableStateOf(client?.phone.orEmpty()) }
     var email by remember(client?.id) { mutableStateOf(client?.email.orEmpty()) }
     var notes by remember(client?.id) { mutableStateOf(client?.notes.orEmpty()) }
+    var confirmDisable by remember(client?.id) { mutableStateOf(false) }
     val isValid = name.isNotBlank() && name.length <= 255 && phone.length <= 20 && email.length <= 255
+    val isBusy = isLoading || isDisabling
 
-    Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
+    Dialog(onDismissRequest = { if (!isBusy) onDismiss() }) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -94,14 +102,14 @@ fun ClientDialog(
                     value = name,
                     onValueChange = { if (it.length <= 255) name = it },
                     label = "Nombre",
-                    enabled = !isLoading,
+                    enabled = !isBusy,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 ClientField(
                     value = phone,
                     onValueChange = { if (it.length <= 20) phone = it },
                     label = "Teléfono (opcional)",
-                    enabled = !isLoading,
+                    enabled = !isBusy,
                     keyboardType = KeyboardType.Phone,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -109,7 +117,7 @@ fun ClientDialog(
                     value = email,
                     onValueChange = { if (it.length <= 255) email = it },
                     label = "Email (opcional)",
-                    enabled = !isLoading,
+                    enabled = !isBusy,
                     keyboardType = KeyboardType.Email,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -117,7 +125,7 @@ fun ClientDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = "Notas (opcional)",
-                    enabled = !isLoading,
+                    enabled = !isBusy,
                     singleLine = false,
                 )
                 error?.let {
@@ -125,45 +133,59 @@ fun ClientDialog(
                     Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
                 Spacer(modifier = Modifier.height(32.dp))
-                Button(
-                    onClick = {
-                        onSave(
-                            ClientWriteRequest(
-                                name = name.trim(),
-                                phone = phone.trim().ifBlank { null },
-                                email = email.trim().ifBlank { null },
-                                notes = notes.trim().ifBlank { null },
-                            )
-                        )
-                    },
-                    enabled = isValid && !isLoading,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = LassoPrimary,
-                        contentColor = Color.White,
-                    ),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text(
-                            text = if (client == null) "Registrar" else "Guardar",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                            ),
+                    Button(
+                        onClick = {
+                            onSave(
+                                ClientWriteRequest(
+                                    name = name.trim(),
+                                    phone = phone.trim().ifBlank { null },
+                                    email = email.trim().ifBlank { null },
+                                    notes = notes.trim().ifBlank { null },
+                                )
+                            )
+                        },
+                        enabled = isValid && !isBusy,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LassoPrimary,
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Text(
+                                text = if (client == null) "Registrar" else "Guardar",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                ),
+                            )
+                        }
+                    }
+                    if (client != null && onDisable != null) {
+                        DestructiveIconButton(
+                            onClick = { confirmDisable = true },
+                            contentDescription = "Desactivar cliente",
+                            enabled = !isBusy,
+                            isLoading = isDisabling,
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(
                     onClick = onDismiss,
-                    enabled = !isLoading,
+                    enabled = !isBusy,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
                     Text(
@@ -177,7 +199,7 @@ fun ClientDialog(
                 }
                 }
 
-                if (!isLoading) {
+                if (!isBusy) {
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
@@ -194,6 +216,19 @@ fun ClientDialog(
                 }
             }
         }
+    }
+
+    if (confirmDisable && client != null && onDisable != null) {
+        DestructiveConfirmationDialog(
+            title = "Desactivar cliente",
+            message = "¿Quieres desactivar a ${client.name}? Se conservarán sus citas y ventas.",
+            confirmLabel = "Desactivar",
+            onDismiss = { confirmDisable = false },
+            onConfirm = {
+                confirmDisable = false
+                onDisable()
+            },
+        )
     }
 }
 

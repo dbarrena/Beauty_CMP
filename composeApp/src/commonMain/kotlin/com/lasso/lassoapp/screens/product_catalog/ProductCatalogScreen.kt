@@ -5,7 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import com.lasso.lassoapp.screens.product_catalog.dialog.delete.DeleteProductConfirmationDialog
+import com.lasso.lassoapp.screens.utils.DestructiveConfirmationDialog
 import com.lasso.lassoapp.screens.product_catalog.dialog.edit.EditProductServiceDialog
 import com.lasso.lassoapp.screens.product_catalog.dialog.new.NewProductServiceDialog
 import com.lasso.lassoapp.screens.product_categories.dialog.ProductCategoryModal
@@ -32,7 +32,10 @@ fun ProductCatalogScreen() {
     }
 
     if (state.value.productsServices.isDeleteConfirmationDisplayed) {
-        DeleteProductConfirmationDialog(
+        DestructiveConfirmationDialog(
+            title = "Eliminar producto/servicio",
+            message = "¿Estás seguro de que quieres eliminar este producto o servicio? Esta acción no se puede deshacer.",
+            confirmLabel = "Eliminar",
             onDismiss = viewModel::hideDeleteProductServiceConfirmation,
             onConfirm = viewModel::deleteProductService
         )

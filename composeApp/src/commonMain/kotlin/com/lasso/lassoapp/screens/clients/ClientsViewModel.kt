@@ -19,6 +19,7 @@ data class ClientsState(
     val isDialogDisplayed: Boolean = false,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
+    val isDisabling: Boolean = false,
     val loadError: String? = null,
     val saveError: String? = null,
 )
@@ -81,7 +82,7 @@ class ClientsViewModel(private val lassoApi: LassoApi) : ViewModel() {
     }
 
     fun hideDialog() {
-        if (_state.value.isSaving) return
+        if (_state.value.isSaving || _state.value.isDisabling) return
         _state.value = _state.value.copy(
             selectedClient = null,
             isDialogDisplayed = false,
@@ -90,9 +91,10 @@ class ClientsViewModel(private val lassoApi: LassoApi) : ViewModel() {
     }
 
     fun saveClient(request: ClientWriteRequest) {
+        if (_state.value.isSaving || _state.value.isDisabling) return
         val selectedClient = _state.value.selectedClient
+        _state.value = _state.value.copy(isSaving = true, saveError = null)
         viewModelScope.launch {
-            _state.value = _state.value.copy(isSaving = true, saveError = null)
             try {
                 if (selectedClient == null) {
                     lassoApi.registerClient(request)
@@ -111,6 +113,35 @@ class ClientsViewModel(private val lassoApi: LassoApi) : ViewModel() {
                 _state.value = _state.value.copy(
                     isSaving = false,
                     saveError = exception.message ?: "No se pudo guardar el cliente",
+                )
+            }
+        }
+    }
+
+    fun disableSelectedClient() {
+        val current = _state.value
+        val client = current.selectedClient ?: return
+        if (current.isSaving || current.isDisabling) return
+
+        _state.value = current.copy(isDisabling = true, saveError = null)
+        viewModelScope.launch {
+            try {
+                lassoApi.disableClient(client.id)
+                val latest = _state.value
+                val clients = latest.clients.filterNot { it.id == client.id }
+                _state.value = latest.copy(
+                    clients = clients,
+                    filteredClients = filterClients(clients, latest.searchQuery),
+                    selectedClient = null,
+                    isDialogDisplayed = false,
+                    isDisabling = false,
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _state.value = _state.value.copy(
+                    isDisabling = false,
+                    saveError = exception.message ?: "No se pudo desactivar el cliente",
                 )
             }
         }

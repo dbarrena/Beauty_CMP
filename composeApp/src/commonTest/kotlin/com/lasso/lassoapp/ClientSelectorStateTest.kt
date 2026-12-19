@@ -29,6 +29,7 @@ class ClientSelectorStateTest {
             return saveGate.await()
         }
         override suspend fun editClient(id: Int, request: ClientWriteRequest): Client = error("Unused")
+        override suspend fun disableClient(id: Int): Unit = error("Unused")
     }
 
     @Test fun loadingStaysActiveUntilResponseAndFailuresCanBeRetried() = runTest {
