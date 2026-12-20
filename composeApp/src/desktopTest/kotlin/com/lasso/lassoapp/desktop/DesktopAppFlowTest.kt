@@ -21,6 +21,9 @@ import com.lasso.lassoapp.data.remote.endpoints.MasterAccess
 import com.lasso.lassoapp.di.viewModelModule
 import com.lasso.lassoapp.model.*
 import com.lasso.lassoapp.model.room.Session
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.HttpRequestPipeline
 import kotlinx.datetime.*
 import org.junit.Test
 import org.koin.core.context.startKoin
@@ -79,7 +82,12 @@ class DesktopAppFlowTest {
                 else -> error("Unexpected call: ${method.name}")
             }
         } as LassoApi
+        // The startup billing notice needs a client; keep this navigation test offline.
+        val httpClient = HttpClient(OkHttp).apply {
+            requestPipeline.intercept(HttpRequestPipeline.Before) { error("Offline test client") }
+        }
         startKoin { modules(viewModelModule, module {
+            single { httpClient }
             single { SessionRepository(dao) }
             single<LassoApi> { api }
         }) }
@@ -151,10 +159,14 @@ class DesktopAppFlowTest {
                 compose.onAllNodesWithText("No hay ventas en este periodo").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithContentDescription("Calendario").performClick()
+            compose.onNodeWithContentDescription("Calendario").assertIsSelected()
+            compose.waitForIdle()
             apiCalls.clear()
             compose.onNodeWithContentDescription("Ventas").performClick()
-            compose.waitUntil(timeoutMillis = 10_000) { "getSalesBetweenDates" in apiCalls }
-            compose.onNodeWithText("Hoy").assertIsSelected()
+            // The desktop shell retains each section's ViewModel and selected period.
+            compose.onNodeWithContentDescription("Ventas").assertIsSelected()
+            compose.onNodeWithText("Esta semana").assertIsSelected()
+            compose.onNodeWithText("No hay ventas en este periodo").assertIsDisplayed()
             capture("desktop-sales")
 
             compose.onNodeWithContentDescription("Más").performClick()
@@ -201,6 +213,7 @@ class DesktopAppFlowTest {
             assertNull(session)
         } finally {
             stopKoin()
+            httpClient.close()
         }
     }
 

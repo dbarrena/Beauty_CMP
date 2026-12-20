@@ -48,6 +48,10 @@ Find the `.dmg` in `composeApp/build/compose/binaries/main/dmg`. Open it, drag
 its Java runtime, so installed users do not need Gradle or a separate JDK. Build
 on the same Mac architecture as the target machines (Apple Silicon or Intel).
 
+For public downloads, follow [macOS signing and notarization](docs/macos-distribution.md).
+The ordinary `packageDmg` command above is for local testing; distribution builds
+must explicitly enable Developer ID signing and then notarize and staple the DMG.
+
 Run shared calendar and desktop mouse interaction tests:
 
 ```powershell
