@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.model.Client
+import com.lasso.lassoapp.model.SaleApiResponse
 import com.lasso.lassoapp.model.SavedAppointment
 import com.lasso.lassoapp.screens.utils.CalendarDateRangeDialog
 import com.lasso.lassoapp.screens.sales.v2.period_chips.PeriodChipsRow
@@ -62,6 +63,7 @@ internal fun ClientAppointmentHistoryDialog(
     onDismiss: () -> Unit,
     onUpdated: (SavedAppointment) -> Unit,
     onDeleted: (Int) -> Unit,
+    onSalePaymentsUpdated: (SaleApiResponse) -> Unit,
 ) {
     var period by remember { mutableStateOf(AppointmentPeriod.All) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -185,6 +187,14 @@ internal fun ClientAppointmentHistoryDialog(
                 error = null
             },
             onDelete = { confirmingDelete = appointment },
+            onHistoryAppointmentChanged = { id, updated ->
+                if (editing?.id == id) {
+                    editing = null
+                    error = null
+                }
+                if (updated != null) onUpdated(updated) else onDeleted(id)
+            },
+            onSalePaymentsUpdated = onSalePaymentsUpdated,
             onSave = { request ->
                 if (!busy) {
                     isSaving = true

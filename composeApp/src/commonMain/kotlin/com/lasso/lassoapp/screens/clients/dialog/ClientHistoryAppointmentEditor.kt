@@ -13,6 +13,7 @@ import com.lasso.lassoapp.model.AppointmentWriteRequest
 import com.lasso.lassoapp.model.CalendarAppointment
 import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.Employee
+import com.lasso.lassoapp.model.SaleApiResponse
 import com.lasso.lassoapp.model.SavedAppointment
 import com.lasso.lassoapp.model.Service
 import com.lasso.lassoapp.screens.calendar.dialog.AppointmentDialog
@@ -33,6 +34,8 @@ internal fun ClientHistoryAppointmentEditor(
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
     onSave: (AppointmentWriteRequest) -> Unit,
+    onHistoryAppointmentChanged: (Int, SavedAppointment?) -> Unit,
+    onSalePaymentsUpdated: (SaleApiResponse) -> Unit,
 ) {
     val sessions = koinInject<SessionRepository>()
     var employees by remember(appointment.id) { mutableStateOf(emptyList<Employee>()) }
@@ -77,5 +80,7 @@ internal fun ClientHistoryAppointmentEditor(
         onEditClient = null,
         onResult = onSave,
         onDelete = onDelete,
+        onHistoryAppointmentChanged = onHistoryAppointmentChanged,
+        onSalePaymentsUpdated = onSalePaymentsUpdated,
     )
 }

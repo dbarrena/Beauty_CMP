@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import com.lasso.lassoapp.model.CalendarAppointment
 import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.Employee
 import com.lasso.lassoapp.model.SaleApiResponse
+import com.lasso.lassoapp.model.SavedAppointment
 import com.lasso.lassoapp.model.Service
 import com.lasso.lassoapp.model.pendingAmount
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.SalePaymentsDialog
@@ -69,6 +71,7 @@ fun AppointmentDialog(
     onDelete: () -> Unit,
     onOpenPos: ((AppointmentPosDraft) -> Unit)? = null,
     onSalePaymentsUpdated: (SaleApiResponse) -> Unit = {},
+    onHistoryAppointmentChanged: (Int, SavedAppointment?) -> Unit = { _, _ -> },
 ) {
     val formState =
         rememberAppointmentFormState(
@@ -242,6 +245,19 @@ fun AppointmentDialog(
                 enabled = !isBusy,
                 onNotesChanged = formState::updateNotes,
             )
+
+            val selectedClientId = formState.selectedClientId
+            if (appointment != null && selectedClientId != null) {
+                AppointmentFormSpacer()
+                key(appointment.id, selectedClientId) {
+                    AppointmentClientHistory(
+                        clientId = selectedClientId,
+                        enabled = !isBusy,
+                        onAppointmentChanged = onHistoryAppointmentChanged,
+                        onSalePaymentsUpdated = onSalePaymentsUpdated,
+                    )
+                }
+            }
 
             if (hasPendingSales) {
                 AppointmentFormSpacer()

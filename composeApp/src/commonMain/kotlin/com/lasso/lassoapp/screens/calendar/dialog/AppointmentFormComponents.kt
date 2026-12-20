@@ -22,10 +22,13 @@ import com.lasso.lassoapp.ui.theme.LassoTextMuted
 import com.lasso.lassoapp.ui.theme.LassoTextPrimary
 
 @Composable
-internal fun AppointmentFieldLabel(text: String) {
+internal fun AppointmentFieldLabel(
+    text: String,
+    modifier: Modifier = Modifier.padding(bottom = 7.dp),
+) {
     Text(
         text = text,
-        modifier = Modifier.padding(bottom = 7.dp),
+        modifier = modifier,
         style = MaterialTheme.typography.labelMedium.copy(
             fontWeight = FontWeight.Medium,
             color = LassoTextPrimary,
