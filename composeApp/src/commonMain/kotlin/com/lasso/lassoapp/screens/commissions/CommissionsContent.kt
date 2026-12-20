@@ -34,7 +34,7 @@ import com.lasso.lassoapp.screens.commissions.components.CommissionsTitleRow
 import com.lasso.lassoapp.screens.commissions.components.EmployeeSelector
 import com.lasso.lassoapp.screens.commissions.dialog.EmployeePickerDialog
 import com.lasso.lassoapp.screens.sales.v2.SalesPeriodFilter
-import com.lasso.lassoapp.screens.sales.v2.custom_range.SalesCustomDateRangeDialog
+import com.lasso.lassoapp.screens.utils.CalendarDateRangeDialog
 import com.lasso.lassoapp.screens.sales.v2.period_chips.SalesPeriodChipsRow
 
 @Composable
@@ -159,7 +159,9 @@ fun CommissionsContent(
     }
 
     if (showCustomRangeDialog) {
-        SalesCustomDateRangeDialog(
+        CalendarDateRangeDialog(
+            initialStartMillis = state.selectedDateStart,
+            initialEndMillis = state.selectedDateEnd,
             onDismiss = { showCustomRangeDialog = false },
             onConfirm = { start, end ->
                 showCustomRangeDialog = false

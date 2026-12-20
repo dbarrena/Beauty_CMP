@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.model.ProductCategory
 import com.lasso.lassoapp.model.SalesByProductCategoryItemApiResponse
 import com.lasso.lassoapp.screens.product_service.dialog.ProductCategoryPickerDialog
-import com.lasso.lassoapp.screens.utils.CurrentMonthDateRangePicker
+import com.lasso.lassoapp.screens.utils.CalendarDateRangeDialog
 import com.lasso.lassoapp.screens.utils.FullScreenLoading
 import com.lasso.lassoapp.screens.utils.RequestFailureOverlay
+import com.lasso.lassoapp.screens.utils.StylizedTextField
+import com.lasso.lassoapp.screens.utils.toPickerDateString
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -53,6 +56,7 @@ private fun SalesByProductCategoryScreenContent(
     state: SalesByProductCategoryScreenState,
 ) {
     val showCategoryDialog = remember { mutableStateOf(false) }
+    val showDateRangeDialog = rememberSaveable { mutableStateOf(false) }
     val selectedCategory = remember { mutableStateOf<ProductCategory?>(null) }
 
     if (state.isLoading) {
@@ -108,9 +112,30 @@ private fun SalesByProductCategoryScreenContent(
                 )
 
                 state.categoryId?.let { categoryId ->
-                    CurrentMonthDateRangePicker { start, end ->
-                        viewModel.setSelectedDateRange(start, end)
-                        if (start != null && end != null) viewModel.getSalesBetweenDates(start, end, categoryId)
+                    val start = state.selectedDateStart
+                    val end = state.selectedDateEnd
+                    Column(Modifier.padding(16.dp)) {
+                        StylizedTextField(
+                            label = "Rango de fechas",
+                            body = if (start != null && end != null) {
+                                "${start.toPickerDateString()} - ${end.toPickerDateString()}"
+                            } else {
+                                "Seleccionar fechas"
+                            },
+                            onClick = { showDateRangeDialog.value = true },
+                        )
+                    }
+                    if (showDateRangeDialog.value) {
+                        CalendarDateRangeDialog(
+                            initialStartMillis = start,
+                            initialEndMillis = end,
+                            onDismiss = { showDateRangeDialog.value = false },
+                            onConfirm = { newStart, newEnd ->
+                                showDateRangeDialog.value = false
+                                viewModel.setSelectedDateRange(newStart, newEnd)
+                                viewModel.getSalesBetweenDates(newStart, newEnd, categoryId)
+                            },
+                        )
                     }
                 }
             }

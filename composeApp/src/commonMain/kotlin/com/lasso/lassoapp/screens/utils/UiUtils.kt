@@ -23,23 +23,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,14 +37,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
 
 @Composable
 fun FullScreenLoading(color: Color = ProgressIndicatorDefaults.circularColor) {
@@ -138,84 +120,6 @@ fun SearchBar(
         },
         shape = RoundedCornerShape(12.dp)
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CurrentMonthDateRangePicker(
-    onRangeSelected: (startEpoch: Long?, endEpoch: Long?) -> Unit
-) {
-    var showDialog by remember { mutableStateOf(false) }
-
-    // Get current month start and end in epoch millis
-    val timeZone = TimeZone.currentSystemDefault()
-    val today = Clock.System.now().toLocalDateTime(timeZone).date
-    val firstDay = LocalDate(today.year, today.monthNumber, 1)
-    val lastDay = firstDay.plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1))
-
-    val firstDayMillis = firstDay.atStartOfDayIn(timeZone).toEpochMilliseconds()
-    val lastDayMillis = lastDay.atStartOfDayIn(timeZone).toEpochMilliseconds()
-
-    val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = firstDayMillis,
-        initialSelectedEndDateMillis = lastDayMillis
-    )
-
-    Column(
-        modifier = Modifier.padding(16.dp)
-    ) {
-        println("Rango de fechas start ${state.selectedStartDateMillis} end ${state.selectedEndDateMillis}")
-        StylizedTextField(
-            label = "Rango de fechas",
-            body = "${state.selectedStartDateMillis?.toPickerDateString()} - ${state.selectedEndDateMillis?.toPickerDateString()}",
-            onClick = {
-                showDialog = true
-            }
-        )
-
-        if (showDialog) {
-            DatePickerDialog(
-                onDismissRequest = { showDialog = false },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            onRangeSelected(
-                                state.selectedStartDateMillis,
-                                state.selectedEndDateMillis
-                            )
-                            showDialog = false
-                        }
-                    ) { Text("OK") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDialog = false }) { Text("Cancelar") }
-                },
-                colors = DatePickerDefaults.colors(
-                    containerColor = Color.White,
-                    titleContentColor = Color.Black,
-                ),
-            ) {
-                DateRangePicker(
-                    state = state,
-                    title = { /*Text("Selecciona el rango de fechas")*/ },
-                    dateFormatter = DatePickerDefaults.dateFormatter(),
-                    showModeToggle = false,
-                    colors = DatePickerDefaults.colors(
-                        containerColor = Color.White,
-                        //selectedDayContainerColor = Color.White,
-                        selectedDayContentColor = Color.White,
-                        todayDateBorderColor = Color.Gray,
-                        todayContentColor = Color.Black,
-                        //dayInSelectionRangeContainerColor = Color.White,
-                        dayInSelectionRangeContentColor = Color.Black
-                    ),
-                    /*modifier = Modifier
-                        .padding(8.dp)
-                        .height(380.dp)*/
-                )
-            }
-        }
-    }
 }
 
 /**

@@ -51,13 +51,16 @@ internal fun DesktopNavigationRail(
     onSelect: (DesktopDestination) -> Unit,
 ) {
     Column(
-        Modifier.width(64.dp).fillMaxHeight().background(Color(0xFFEEF0F2)).padding(top = 18.dp),
+        Modifier.width(64.dp).fillMaxHeight().background(Color(0xFFEEF0F2)).padding(vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         DesktopDestination.entries.filter {
             it != DesktopDestination.Sales || canViewSales
         }.forEach { destination ->
+            if (destination == DesktopDestination.Subscription) {
+                Spacer(Modifier.weight(1f))
+            }
             val active = selected == destination
             TooltipBox(
                 positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),

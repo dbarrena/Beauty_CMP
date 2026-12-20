@@ -11,12 +11,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DatePeriod
+import com.lasso.lassoapp.utils.atEndOfMonth
+import com.lasso.lassoapp.utils.atStartOfMonth
+import com.lasso.lassoapp.utils.toEpochMilliseconds
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -101,14 +101,10 @@ class SalesByProductCategoryViewModel(private val lassoApi: LassoApi) : ViewMode
     fun setSelectedCategory(category: ProductCategory) {
         _state.value = _state.value.copy(categoryId = category.id)
 
-        // Get current month start and end in epoch millis
         val timeZone = TimeZone.currentSystemDefault()
         val today = Clock.System.now().toLocalDateTime(timeZone).date
-        val firstDay = LocalDate(today.year, today.monthNumber, 1)
-        val lastDay = firstDay.plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1))
-
-        val firstDayMillis = firstDay.atStartOfDayIn(timeZone).toEpochMilliseconds()
-        val lastDayMillis = lastDay.atStartOfDayIn(timeZone).toEpochMilliseconds()
+        val firstDayMillis = today.atStartOfMonth().toEpochMilliseconds()
+        val lastDayMillis = today.atEndOfMonth().toEpochMilliseconds()
 
         setSelectedDateRange(firstDayMillis, lastDayMillis)
         category.id?.let {

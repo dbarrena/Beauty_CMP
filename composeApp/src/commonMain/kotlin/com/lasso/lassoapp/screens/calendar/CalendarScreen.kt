@@ -456,6 +456,7 @@ fun CalendarScreen(
     if (showDayPicker) {
         CalendarPickerDialog(
             initialDate = state.selectedDate,
+            agendaNavigation = true,
             onDismiss = { showDayPicker = false },
             onConfirm = { date ->
                 showDayPicker = false

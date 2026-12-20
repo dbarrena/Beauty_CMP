@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.model.SaleApiResponse
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.SalePaymentsDialog
 import com.lasso.lassoapp.screens.sales.detail.SaleDetailsDialogScreen
-import com.lasso.lassoapp.screens.sales.v2.custom_range.SalesCustomDateRangeDialog
+import com.lasso.lassoapp.screens.utils.CalendarDateRangeDialog
 import com.lasso.lassoapp.screens.sales.v2.empty_state.EmptySalesBody
 import com.lasso.lassoapp.screens.sales.v2.payment_breakdown.SalesPaymentBreakdownRow
 import com.lasso.lassoapp.screens.sales.v2.period_chips.SalesPeriodChipsRow
@@ -138,7 +138,9 @@ internal fun SalesScreenContentV2(
     }
 
     if (showCustomRangeDialog) {
-        SalesCustomDateRangeDialog(
+        CalendarDateRangeDialog(
+            initialStartMillis = state.selectedDateStart,
+            initialEndMillis = state.selectedDateEnd,
             onDismiss = { showCustomRangeDialog = false },
             onConfirm = { start, end ->
                 showCustomRangeDialog = false

@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.lasso.lassoapp.data.remote.LassoApi
 import com.lasso.lassoapp.model.Client
 import com.lasso.lassoapp.model.SavedAppointment
-import com.lasso.lassoapp.screens.sales.v2.custom_range.SalesCustomDateRangeDialog
+import com.lasso.lassoapp.screens.utils.CalendarDateRangeDialog
 import com.lasso.lassoapp.screens.sales.v2.period_chips.PeriodChipsRow
 import com.lasso.lassoapp.screens.utils.DestructiveConfirmationDialog
 import com.lasso.lassoapp.screens.utils.LassoDialogFrame
@@ -159,14 +159,12 @@ internal fun ClientAppointmentHistoryDialog(
     }
 
     if (showDatePicker) {
-        SalesCustomDateRangeDialog(
+        CalendarDateRangeDialog(
             onDismiss = { showDatePicker = false },
             onConfirm = { start, end ->
-                if (start != null) {
-                    customStart = start
-                    customEnd = end ?: start
-                    period = AppointmentPeriod.Custom
-                }
+                customStart = start
+                customEnd = end
+                period = AppointmentPeriod.Custom
                 showDatePicker = false
             },
             initialStartMillis = customStart,

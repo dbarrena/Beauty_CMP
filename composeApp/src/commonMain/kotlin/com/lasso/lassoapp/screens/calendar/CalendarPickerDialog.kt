@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.lasso.lassoapp.screens.utils.CalendarPickerActions
+import com.lasso.lassoapp.screens.utils.CalendarPickerMonthTitle
+import com.lasso.lassoapp.ui.theme.LassoDivider
 import com.lasso.lassoapp.utils.formatMonthYearSpanish
 import com.lasso.lassoapp.ui.theme.LassoPrimary
 import com.lasso.lassoapp.ui.theme.LassoSecondary
@@ -56,7 +60,8 @@ import kotlin.time.Clock
 fun CalendarPickerDialog(
     initialDate: LocalDate,
     onDismiss: () -> Unit,
-    onConfirm: (LocalDate) -> Unit
+    onConfirm: (LocalDate) -> Unit,
+    agendaNavigation: Boolean = false,
 ) {
     var currentMonthDate by remember { mutableStateOf(initialDate) }
     var selectedDate by remember { mutableStateOf(initialDate) }
@@ -79,16 +84,24 @@ fun CalendarPickerDialog(
                     IconButton(onClick = { currentMonthDate = currentMonthDate.minus(1, DateTimeUnit.MONTH) }) {
                         Icon(Icons.Default.ChevronLeft, contentDescription = "Previous Month")
                     }
-                    Text(
-                        text = currentMonthDate.formatMonthYearSpanish().uppercase(),
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF353D3C),
-                            fontSize = 16.sp
+                    if (agendaNavigation) {
+                        CalendarPickerMonthTitle(
+                            month = currentMonthDate,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
                         )
-                    )
+                    } else {
+                        Text(
+                            text = currentMonthDate.formatMonthYearSpanish().uppercase(),
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF353D3C),
+                                fontSize = 16.sp,
+                            ),
+                        )
+                    }
                     IconButton(onClick = { currentMonthDate = currentMonthDate.plus(1, DateTimeUnit.MONTH) }) {
                         Icon(Icons.Default.ChevronRight, contentDescription = "Next Month")
                     }
@@ -127,17 +140,18 @@ fun CalendarPickerDialog(
                     calendarDays.add(LocalDate(currentMonthDate.year, currentMonthDate.month, day + 1))
                 }
 
+                val agendaDayHeight = 36.dp
+                val dayModifier = if (agendaNavigation) Modifier.height(agendaDayHeight) else Modifier.aspectRatio(1f)
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(7),
-                    modifier = Modifier.height(240.dp)
+                    modifier = Modifier.height(if (agendaNavigation) agendaDayHeight * 6 else 240.dp),
                 ) {
                     items(calendarDays) { date ->
                         if (date != null) {
                             val isSelected = date == selectedDate
                             val isToday = date == today
                             Box(
-                                modifier = Modifier
-                                    .aspectRatio(1f)
+                                modifier = dayModifier
                                     .padding(2.dp)
                                     .background(
                                         color = when {
@@ -160,36 +174,44 @@ fun CalendarPickerDialog(
                                 )
                             }
                         } else {
-                            Spacer(modifier = Modifier.aspectRatio(1f))
+                            Spacer(modifier = dayModifier)
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Action Buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(
-                            text = "CANCELAR",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                color = Color(0xFF9CA3AF),
-                                fontWeight = FontWeight.SemiBold
+                if (agendaNavigation) {
+                    Spacer(Modifier.height(4.dp))
+                    HorizontalDivider(color = LassoDivider)
+                    Spacer(Modifier.height(8.dp))
+                    CalendarPickerActions(
+                        onDismiss = onDismiss,
+                        onConfirm = { onConfirm(selectedDate) },
+                    )
+                } else {
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(
+                                text = "CANCELAR",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = Color(0xFF9CA3AF),
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
                             )
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(onClick = { onConfirm(selectedDate) }) {
-                        Text(
-                            text = "OK",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                color = Color(0xFF00D1AD),
-                                fontWeight = FontWeight.Bold
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = { onConfirm(selectedDate) }) {
+                            Text(
+                                text = "OK",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = Color(0xFF00D1AD),
+                                    fontWeight = FontWeight.Bold,
+                                ),
                             )
-                        )
+                        }
                     }
                 }
             }

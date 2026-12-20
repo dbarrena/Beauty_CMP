@@ -27,7 +27,7 @@ import com.lasso.lassoapp.model.SaleApiResponse
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.SalePaymentsDialog
 import com.lasso.lassoapp.screens.sales.v2.SalesPeriodFilter
 import com.lasso.lassoapp.screens.sales.v2.calculatePaymentBreakdown
-import com.lasso.lassoapp.screens.sales.v2.custom_range.SalesCustomDateRangeDialog
+import com.lasso.lassoapp.screens.utils.CalendarDateRangeDialog
 import com.lasso.lassoapp.screens.sales.v2.empty_state.EmptySalesBody
 import com.lasso.lassoapp.screens.sales.v2.localDateRange
 import com.lasso.lassoapp.screens.sales.v2.payment_breakdown.SalesPaymentBreakdownRow
@@ -138,13 +138,11 @@ internal fun ClientSalesHistoryDialog(
     }
 
     if (showDatePicker) {
-        SalesCustomDateRangeDialog(
+        CalendarDateRangeDialog(
             onDismiss = { showDatePicker = false },
             onConfirm = { start, end ->
-                if (start != null) {
-                    customDates = start..(end ?: start)
-                    period = SalesPeriodFilter.Custom
-                }
+                customDates = start..end
+                period = SalesPeriodFilter.Custom
                 showDatePicker = false
             },
             initialStartMillis = customDates?.first,

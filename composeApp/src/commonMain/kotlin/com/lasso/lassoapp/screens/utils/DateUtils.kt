@@ -16,6 +16,20 @@ fun Long.toLocalDateTimeString(): String {
 private val MONTHS_ES_SHORT =
     listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
+internal fun formatPickerDateRange(start: LocalDate, end: LocalDate?): String {
+    val startMonth = MONTHS_ES_SHORT[start.month.ordinal]
+    val startLabel = "${start.day} $startMonth"
+    if (end == null || start == end) return "$startLabel ${start.year}"
+
+    val endMonth = MONTHS_ES_SHORT[end.month.ordinal]
+    val endLabel = "${end.day} $endMonth ${end.year}"
+    return when {
+        start.year != end.year -> "$startLabel ${start.year} - $endLabel"
+        start.month != end.month -> "$startLabel - $endLabel"
+        else -> "${start.day}-$endLabel"
+    }
+}
+
 /** e.g. "24 feb - 10:30" for sales list cards */
 fun Long.toSaleCardDateTimeString(): String {
     val instant = Instant.fromEpochMilliseconds(this)
