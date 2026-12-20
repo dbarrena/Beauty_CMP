@@ -16,6 +16,9 @@ import com.lasso.lassoapp.model.room.Session
 import com.lasso.lassoapp.screens.calendar.CalendarScreenViewModel
 import com.lasso.lassoapp.screens.pos.PosViewModel
 import com.lasso.lassoapp.screens.pos.v2.checkout_dialog.CheckoutDialogViewModelV2
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.HttpRequestPipeline
 import org.junit.Test
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
@@ -60,7 +63,12 @@ class AppointmentPosTest {
                 else -> error("Unexpected API call: ${method.name}")
             }
         } as LassoApi
+        // The startup billing notice needs a client; keep this calendar/POS test offline.
+        val httpClient = HttpClient(OkHttp).apply {
+            requestPipeline.intercept(HttpRequestPipeline.Before) { error("Offline test client") }
+        }
         val app = koinApplication { modules(module {
+            single { httpClient }
             single { repository }
             single<LassoApi> { api }
             factory { CalendarScreenViewModel(get(), get()) }
@@ -97,6 +105,6 @@ class AppointmentPosTest {
             assertEquals(setOf(3, 5), sales.single().saleDetails.map { it.itemId }.toSet())
             assertEquals(listOf(250.0, 100.0), sales.single().saleDetails.map { it.price })
             assertEquals(350.0, sales.single().payments.sumOf { it.total })
-        } finally { app.close() }
+        } finally { app.close(); httpClient.close() }
     }
 }

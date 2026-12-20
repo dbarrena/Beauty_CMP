@@ -61,7 +61,7 @@ kotlin {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
         }
         androidInstrumentedTest.dependencies {
-            implementation("androidx.compose.ui:ui-test-junit4:1.9.4")
+            implementation("androidx.compose.ui:ui-test-junit4:1.10.5")
             implementation("androidx.test:runner:1.7.0")
             implementation("androidx.test.espresso:espresso-core:3.7.0")
             implementation("androidx.test.ext:junit:1.3.0")
@@ -132,7 +132,7 @@ android {
 
 dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
-    debugImplementation("androidx.compose.ui:ui-test-manifest:1.9.4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.10.5")
     ksp(libs.androidx.room.compiler)
     add("kspDesktop", libs.androidx.room.compiler)
 }
@@ -151,7 +151,17 @@ compose.desktop {
             packageName = "Lasso"
             packageVersion = "1.6.0"
             // Compose also uses this icon for the Dock when launching the Gradle run task.
-            macOS { iconFile.set(project.file("desktopIcons/lasso.icns")) }
+            macOS {
+                iconFile.set(project.file("desktopIcons/lasso.icns"))
+                bundleID = "com.lasso.lassoapp"
+                signing {
+                    // Opt in with -Pcompose.desktop.mac.sign=true for distribution.
+                    // Compose signs nested native code with hardened runtime, a secure
+                    // timestamp, and its default JVM entitlements.
+                    identity.set(providers.gradleProperty("compose.desktop.mac.signing.identity")
+                        .orElse(providers.environmentVariable("LASSO_MAC_SIGNING_IDENTITY")))
+                }
+            }
             windows { iconFile.set(project.file("desktopIcons/lasso.ico")) }
             modules("java.sql", "jdk.unsupported", "jdk.crypto.ec")
         }
